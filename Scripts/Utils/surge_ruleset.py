@@ -66,26 +66,15 @@ RULE_TYPE_ALIASES: Dict[str, str] = {
     "SRC-IP-CIDR": "SRC-IP",
 }
 
-# Allowed per-line flags inside a Surge RULE-SET (pre-matching and dns-failed are top-level only)
+# Allowed per-line flags inside a Surge RULE-SET.
+# Note: no-resolve and extended-matching are intentionally stripped so users control them
+# on the RULE-SET line itself; pre-matching and dns-failed are top-level only.
 ALLOWED_FLAGS: Dict[str, Set[str]] = {
-    "DOMAIN": {"extended-matching"},
-    "DOMAIN-SUFFIX": {"extended-matching"},
-    "DOMAIN-KEYWORD": {"extended-matching"},
-    "DOMAIN-WILDCARD": {"extended-matching"},
-    "DOMAIN-SET": {"no-resolve", "extended-matching"},
-    "URL-REGEX": {"extended-matching"},
     "PROCESS-NAME": {"include-children"},
-    "IP-CIDR": {"no-resolve"},
-    "IP-CIDR6": {"no-resolve"},
-    "IP-ASN": {"no-resolve"},
-    "GEOIP": {"no-resolve"},
-    "RULE-SET": {"no-resolve", "extended-matching"},
     "SCRIPT": {"requires-resolve"},
 }
 
 FLAG_ORDER: Tuple[str, ...] = (
-    "no-resolve",
-    "extended-matching",
     "include-children",
     "requires-resolve",
 )
