@@ -27,8 +27,7 @@ def main():
             if line.startswith("include:"):
                 include_list.append(line.split(":")[-1].split(" ")[0])
             elif (
-                not line.startswith("keyword:")
-                and not line.startswith("regexp:")
+                not line.startswith("regexp:")
                 and not line.startswith("#")
                 and line.strip() != ""
             ):
@@ -44,9 +43,13 @@ def main():
                 site = line.split(" ")[0]
                 if len(site.split(":")) > 1:
                     if site.startswith("domain:"):
-                        site = site.replace("domain:", "DOMAIN-SUFFIX,")
+                        site = site.replace("domain:", "DOMAIN-SUFFIX,", 1)
                     elif site.startswith("full:"):
-                        site = site.replace("full:", "DOMAIN,")
+                        site = site.replace("full:", "DOMAIN,", 1)
+                    elif site.startswith("keyword:"):
+                        site = site.replace("keyword:", "DOMAIN-KEYWORD,", 1)
+                    else:
+                        continue
                 else:
                     site = f"DOMAIN-SUFFIX,{site}"
 

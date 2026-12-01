@@ -8,9 +8,14 @@ function sites_common_handle() {
     target_4_file="$4"
     target_5_file="$5"
 
+    ruleset_target=""
+    if [ -n "$target_2_file" ]; then
+        ruleset_target="$ruleset_raw_list_file"
+    fi
+
     if [ ${#rule_set_urls[@]} -gt 0 ]; then
         for url in "${rule_set_urls[@]}"; do
-            handle_rule_set_to_domain_list "$url" "$domain_raw_file" "$domain_raw_list_file"
+            handle_rule_set_source "$url" "$domain_raw_file" "$domain_raw_list_file" "$ruleset_target"
         done
     fi
 
@@ -22,10 +27,11 @@ function sites_common_handle() {
 
     if [ ${#geosite_filenames[@]} -gt 0 ]; then
         for filename in "${geosite_filenames[@]}"; do
-            handle_rule_set_to_domain_list "$filename" "$domain_raw_file" "$domain_raw_list_file"
+            handle_rule_set_source "$filename" "$domain_raw_file" "$domain_raw_list_file" "$ruleset_target"
         done
     fi
 
+    excluded_domain_raw_list_file=""
     if [ ${#excluded_geosite_filenames[@]} -gt 0 ]; then
         excluded_domain_raw_list_file="$temp_dir/domain.excluded.raw.list"
         for filename in "${excluded_geosite_filenames[@]}"; do
@@ -71,7 +77,7 @@ function sites_common_handle() {
     fi
 
     if [ -n "$target_2_file" ]; then
-        handle_to_surge_domain_ruleset "$domain_list_file" "$target_2_file"
+        handle_to_surge_ruleset "$domain_list_file" "$ruleset_raw_list_file" "$target_2_file" "$excluded_domain_raw_list_file"
     fi
 
     if [ -n "$target_3_file" ]; then

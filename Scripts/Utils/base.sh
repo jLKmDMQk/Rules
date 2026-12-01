@@ -5,6 +5,9 @@ temp_dir=$(mktemp -d)
 domain_raw_file="$temp_dir/domain.raw"
 domain_raw_list_file="$temp_dir/domain.raw.list"
 domain_list_file="$temp_dir/domain.list"
+ruleset_raw_list_file="$temp_dir/ruleset.raw.list"
+ruleset_list_file="$temp_dir/ruleset.list"
+touch "$domain_raw_list_file" "$ruleset_raw_list_file"
 
 function download_file() {
     url="$1"
@@ -23,7 +26,82 @@ function download_file() {
     fi
 }
 
+function handle_rule_set_source() {
+    url="$1"
+    source_file_path="$2"
+    domain_target_file_path="$3"
+    ruleset_target_file_path="$4"
+
+    download_file "$url" "$source_file_path"
+
+    cmd=(python3 ./Scripts/Utils/surge_ruleset.py extract "$source_file_path")
+    if [ -n "$domain_target_file_path" ]; then
+        cmd+=(--domains-out "$domain_target_file_path")
+    fi
+    if [ -n "$ruleset_target_file_path" ]; then
+        cmd+=(--rules-out "$ruleset_target_file_path")
+    fi
+    "${cmd[@]}"
+}
+
 function handle_rule_set_to_domain_list() {
+    url="$1"
+    source_file_path="$2"
+    target_file_path="$3"
+
+    handle_rule_set_source "$url" "$source_file_path" "$target_file_path" ""
+}
+
+function handle_rule_set() {
+    url="$1"
+    source_file_path="$2"
+    target_file_path="$3"
+
+    handle_rule_set_source "$url" "$source_file_path" "" "$target_file_path"
+}
+
+function sort_and_deduplicate() {
+    source_file_path="$1"
+    target_file_path="$2"
+
+    cat "$source_file_path" | sort | cut -f2- | uniq | sed '/^\s*$/d' | sed '/^$/d' >"$target_file_path"
+}
+
+function handle_to_surge_domain_ruleset() {
+    source_file_path="$1"
+    target_file_path="$2"
+
+    cat "$source_file_path" | grep -ve "^\." | awk '{print "DOMAIN,"$0}' >"$target_file_path"
+    cat "$source_file_path" | grep -e "^\." | sed 's/^\.//' | awk '{print "DOMAIN-SUFFIX,"$0}' >>"$target_file_path"
+}
+
+function handle_to_surge_ruleset() {
+    domain_source_file_path="$1"
+    ruleset_source_file_path="$2"
+    target_file_path="$3"
+    excluded_domains_file_path="$4"
+
+    cmd=(python3 ./Scripts/Utils/surge_ruleset.py build --output "$target_file_path")
+    if [ -n "$domain_source_file_path" ] && [ -f "$domain_source_file_path" ]; then
+        cmd+=(--domain-list "$domain_source_file_path")
+    fi
+    if [ -n "$ruleset_source_file_path" ] && [ -f "$ruleset_source_file_path" ]; then
+        cmd+=(--rules "$ruleset_source_file_path")
+    fi
+    if [ -n "$excluded_domains_file_path" ] && [ -f "$excluded_domains_file_path" ]; then
+        cmd+=(--excluded-domains "$excluded_domains_file_path")
+    fi
+    "${cmd[@]}"
+}
+
+function handle_to_common_domain_list() {
+    source_file_path="$1"
+    target_file_path="$2"
+
+    cat "$source_file_path" | sed 's/^\.//' >"$target_file_path"
+}
+
+function handle_domain_list() {
     url="$1"
     source_file_path="$2"
     target_file_path="$3"
@@ -34,76 +112,22 @@ function handle_rule_set_to_domain_list() {
         {
             line = $0
             sub(/^[ \t]+/, "", line)
+            sub(/[ \t]+$/, "", line)
             if (line == "" || line ~ /^(#|;|\/\/)/) {
                 next
             }
-            sub(/^-[ \t]+/, "", line)
-            gsub(/^["'\'']|["'\'']$/, "", line)
-            n = split(line, parts, ",")
-            if (n < 2) {
+            sub(/[ \t]*(#|;|\/\/).*$/, "", line)
+            sub(/[ \t]+$/, "", line)
+            if (line == "") {
                 next
             }
-            rule_type = toupper(parts[1])
-            gsub(/^[ \t]+|[ \t]+$/, "", rule_type)
-            domain = parts[2]
-            sub(/[ \t]*#.*/, "", domain)
-            gsub(/^[ \t]+|[ \t]+$/, "", domain)
-            if (domain == "") {
-                next
-            }
-            if (rule_type == "DOMAIN-SUFFIX" || rule_type == "HOST-SUFFIX") {
-                print "2\t." domain
-            } else if (rule_type == "DOMAIN" || rule_type == "HOST") {
-                print "1\t" domain
+            if (line ~ /^\./) {
+                print "2\t" line
+            } else {
+                print "1\t" line
             }
         }
     ' >>"$target_file_path"
-}
-
-function handle_rule_set() {
-    url="$1"
-    source_file_path="$2"
-    target_file_path="$3"
-
-    download_file "$url" "$source_file_path"
-
-    # ruleset
-    cat $source_file_path | grep "PROCESS-NAME," | awk -F',' '{print "1\t"$1","$2}' >>$target_file_path
-    cat $source_file_path | grep "DOMAIN-KEYWORD," | awk -F',' '{print "3\t"$1","$2}' >>$target_file_path
-    cat $source_file_path | grep "USER-AGENT," | awk -F',' '{print "2\t"$1","$2}' >>$target_file_path
-}
-
-function sort_and_deduplicate() {
-    source_file_path="$1"
-    target_file_path="$2"
-
-    cat $source_file_path | sort | cut -f2- | uniq | sed '/^\s*$/d' | sed '/^$/d' >$target_file_path
-}
-
-function handle_to_surge_domain_ruleset() {
-    source_file_path="$1"
-    target_file_path="$2"
-
-    cat "$source_file_path" | grep -ve "^\." | awk '{print "DOMAIN,"$0}' >$target_file_path
-    cat "$source_file_path" | grep -e "^\." | sed 's/^\.//' | awk '{print "DOMAIN-SUFFIX,"$0}' >>$target_file_path
-}
-
-function handle_to_common_domain_list() {
-    source_file_path="$1"
-    target_file_path="$2"
-
-    cat "$source_file_path" | sed 's/^\.//' >$target_file_path
-}
-
-function handle_domain_list() {
-    url="$1"
-    source_file_path="$2"
-    target_file_path="$3"
-
-    download_file "$url" "$source_file_path"
-
-    cat $source_file_path | grep -ve "^\." | grep -v "#" | awk '{print "1\t"$0}' >>$target_file_path
-    cat $source_file_path | grep -e "^\." | awk '{print "2\t"$0}' >>$target_file_path
 }
 
 function handle_clash_domain_rule_providers() {
