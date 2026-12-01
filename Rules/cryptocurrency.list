@@ -1,0 +1,87 @@
+# 加密货币补充规则
+# 仅收录 ios_rule_script / domain-list-community 及其引用的上游数据源中尚未覆盖的域名
+
+# 韩国交易所
+DOMAIN-SUFFIX,upbit.com
+DOMAIN-SUFFIX,gopax.co.kr
+
+# 日本交易所
+DOMAIN-SUFFIX,okcoin.jp
+DOMAIN-SUFFIX,zaif.jp
+
+# 港台交易所
+DOMAIN-SUFFIX,bitopro.com
+DOMAIN-SUFFIX,hashkey.com
+DOMAIN-SUFFIX,maicoin.com
+
+# 中心化交易所
+DOMAIN-SUFFIX,ascendex.com
+DOMAIN-SUFFIX,biconomy.com
+DOMAIN-SUFFIX,bitforex.com
+DOMAIN-SUFFIX,bitmart.com
+DOMAIN-SUFFIX,bitrue.com
+DOMAIN-SUFFIX,bitunix.com
+DOMAIN-SUFFIX,blofin.com
+DOMAIN-SUFFIX,coinex.com
+DOMAIN-SUFFIX,coinw.com
+DOMAIN-SUFFIX,deepcoin.com
+DOMAIN-SUFFIX,digifinex.com
+DOMAIN-SUFFIX,hotcoin.com
+DOMAIN-SUFFIX,lbank.com
+DOMAIN-SUFFIX,okcoin.com
+DOMAIN-SUFFIX,ourbit.com
+DOMAIN-SUFFIX,phemex.com
+DOMAIN-SUFFIX,pionex.com
+DOMAIN-SUFFIX,probit.com
+DOMAIN-SUFFIX,toobit.com
+DOMAIN-SUFFIX,weex.com
+DOMAIN-SUFFIX,whitebit.com
+DOMAIN-SUFFIX,xt.com
+
+# 欧洲 / 土耳其 / 非洲交易所
+DOMAIN-SUFFIX,bitpanda.com
+DOMAIN-SUFFIX,bitvavo.com
+DOMAIN-SUFFIX,btcturk.com
+DOMAIN-SUFFIX,luno.com
+DOMAIN-SUFFIX,paribu.com
+
+# 东南亚 / 印度交易所
+DOMAIN-SUFFIX,bitkub.com
+DOMAIN-SUFFIX,coindcx.com
+DOMAIN-SUFFIX,indodax.com
+DOMAIN-SUFFIX,wazirx.com
+
+# 拉美交易所
+DOMAIN-SUFFIX,bitso.com
+DOMAIN-SUFFIX,mercadobitcoin.com.br
+
+# 去中心化交易所 / DeFi
+DOMAIN-SUFFIX,aevo.xyz
+DOMAIN-SUFFIX,apex.exchange
+DOMAIN-SUFFIX,gmx.io
+DOMAIN-SUFFIX,lido.fi
+DOMAIN-SUFFIX,vertexprotocol.com
+
+# 钱包
+DOMAIN-SUFFIX,atomicwallet.io
+DOMAIN-SUFFIX,bitkeep.com
+DOMAIN-SUFFIX,exodus.com
+DOMAIN-SUFFIX,ledger.com
+DOMAIN-SUFFIX,rabby.io
+
+# 区块浏览器 / 行情数据
+DOMAIN-SUFFIX,arbiscan.io
+DOMAIN-SUFFIX,geckoterminal.com
+DOMAIN-SUFFIX,mempool.space
+DOMAIN-SUFFIX,polygonscan.com
+DOMAIN-SUFFIX,solscan.io
+
+# 公链 / 稳定币
+DOMAIN-SUFFIX,circle.com
+DOMAIN-SUFFIX,polygon.technology
+DOMAIN-SUFFIX,ton.org
+DOMAIN-SUFFIX,tron.network
+
+# 资讯
+DOMAIN-SUFFIX,cointelegraph.com
+DOMAIN-SUFFIX,decrypt.co

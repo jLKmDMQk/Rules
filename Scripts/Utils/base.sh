@@ -30,8 +30,34 @@ function handle_rule_set_to_domain_list() {
 
     download_file "$url" "$source_file_path"
 
-    cat $source_file_path | grep "DOMAIN-SUFFIX," | awk -F',' '{print "2\t."$2}' >>$target_file_path
-    cat $source_file_path | grep "DOMAIN," | awk -F',' '{print "1\t"$2}' >>$target_file_path
+    tr -d '\r' <"$source_file_path" | awk '
+        {
+            line = $0
+            sub(/^[ \t]+/, "", line)
+            if (line == "" || line ~ /^(#|;|\/\/)/) {
+                next
+            }
+            sub(/^-[ \t]+/, "", line)
+            gsub(/^["'\'']|["'\'']$/, "", line)
+            n = split(line, parts, ",")
+            if (n < 2) {
+                next
+            }
+            rule_type = toupper(parts[1])
+            gsub(/^[ \t]+|[ \t]+$/, "", rule_type)
+            domain = parts[2]
+            sub(/[ \t]*#.*/, "", domain)
+            gsub(/^[ \t]+|[ \t]+$/, "", domain)
+            if (domain == "") {
+                next
+            }
+            if (rule_type == "DOMAIN-SUFFIX" || rule_type == "HOST-SUFFIX") {
+                print "2\t." domain
+            } else if (rule_type == "DOMAIN" || rule_type == "HOST") {
+                print "1\t" domain
+            }
+        }
+    ' >>"$target_file_path"
 }
 
 function handle_rule_set() {

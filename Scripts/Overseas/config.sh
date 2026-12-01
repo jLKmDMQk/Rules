@@ -2,15 +2,26 @@
 export PATH=$PATH:/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin:~/bin
 
 rule_set_urls=(
+    "https://raw.githubusercontent.com/jLKmDMQk/Rules/master/Rules/cryptocurrency.list"
+
     "rule/Surge/BardAI/BardAI.list"
     "rule/Surge/Claude/Claude.list"
     "rule/Surge/Copilot/Copilot.list"
     "rule/Surge/Cryptocurrency/Cryptocurrency.list"
     "rule/Surge/Gemini/Gemini.list"
+    "rule/Surge/OKX/OKX.list"
     "rule/Surge/OpenAI/OpenAI.list"
 
+    "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Binance.list"
+    "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Crypto.list"
     "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/Porn.list"
     "https://raw.githubusercontent.com/LM-Firefly/Rules/master/PROXY/Porn.list"
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/Binance.list"
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/CBWallet.list"
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/Crypto.list"
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/Kraken.list"
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/MEXC.list"
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/TrustWallet.list"
     "https://ruleset.skk.moe/List/non_ip/ai.conf"
 )
 
