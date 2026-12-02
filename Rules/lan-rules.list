@@ -1,0 +1,122 @@
+# ============================================================
+# 局域网 / 本地网络补充规则（配合 IANA 本地服务区与 lan-ip 使用）
+# 说明：保留原有 Rules/lan.list 供 local-dns-mapping.py 使用，本文件专用于 lan 规则集。
+# ============================================================
+
+# ---- 1. RFC / ICANN 特殊用途及未公网委托的私有 TLD ----
+# RFC 6761 / RFC 6762
+DOMAIN-SUFFIX,localhost
+DOMAIN-SUFFIX,local
+DOMAIN-SUFFIX,invalid
+DOMAIN-SUFFIX,test
+DOMAIN-SUFFIX,example
+# ICANN 2024.07.29 永久保留私网专用 TLD
+DOMAIN-SUFFIX,internal
+# 广泛用于局域网、家庭路由与企业内网的未委托 TLD（均已核验不在 IANA Root TLD 中）
+DOMAIN-SUFFIX,lan
+DOMAIN-SUFFIX,localdomain
+DOMAIN-SUFFIX,home
+DOMAIN-SUFFIX,corp
+DOMAIN-SUFFIX,intranet
+DOMAIN-SUFFIX,private
+
+# ---- 2. IANA RFC 8880 NAT64/DNS64 本地发现域 ----
+# （其余 RFC 6303 / 7793 / 8375 / 9462 / 9665 反向与 .arpa 区域由 Scripts/Utils/iana_lan_zones.py 动态拉取）
+DOMAIN-SUFFIX,ipv4only.arpa
+DOMAIN-SUFFIX,170.0.0.192.in-addr.arpa
+DOMAIN-SUFFIX,171.0.0.192.in-addr.arpa
+
+# ---- 3. 无点号单标签局域网主机名（仅进入 Surge RULE-SET，不影响纯域名规则）----
+HOSTNAME-TYPE,SIMPLE
+
+# ---- 4. 主流路由器 / AP / 网关 / NAS 本地管理域（已逐一核验排除停放/劫持域名）----
+# ASUS 华硕
+DOMAIN-SUFFIX,asusrouter.com
+DOMAIN,router.asus.com
+DOMAIN,repeater.asus.com
+
+# TP-Link / Mercury 水星 / FAST 迅捷
+DOMAIN-SUFFIX,tplogin.cn
+DOMAIN-SUFFIX,melogin.cn
+DOMAIN-SUFFIX,falogin.cn
+DOMAIN-SUFFIX,tplinkwifi.net
+DOMAIN-SUFFIX,tplinkap.net
+DOMAIN-SUFFIX,tplinkeap.net
+DOMAIN-SUFFIX,tplinkdeco.net
+DOMAIN-SUFFIX,tplinklogin.net
+DOMAIN-SUFFIX,tplinkmodem.net
+DOMAIN-SUFFIX,tplinkplclogin.net
+DOMAIN-SUFFIX,tplinkrepeater.net
+
+# NETGEAR 网件 / Orbi
+DOMAIN-SUFFIX,routerlogin.com
+DOMAIN-SUFFIX,routerlogin.net
+DOMAIN-SUFFIX,orbilogin.com
+DOMAIN-SUFFIX,orbilogin.net
+DOMAIN-SUFFIX,mywifiext.com
+DOMAIN-SUFFIX,mywifiext.net
+
+# Linksys 领势
+DOMAIN-SUFFIX,linksyssmartwifi.com
+DOMAIN,extender.linksys.com
+
+# Xiaomi 小米路由器（精确匹配，避免误伤其他子域）
+DOMAIN,miwifi.com
+DOMAIN,www.miwifi.com
+DOMAIN,router.miwifi.com
+
+# Huawei 华为随行 WiFi / 路由器（排除已商业化的 hi.link）
+DOMAIN-SUFFIX,huaweimobilewifi.com
+
+# Tenda 腾达 / Netcore 磊科 / HiWiFi 极路由
+DOMAIN-SUFFIX,tendawifi.com
+DOMAIN-SUFFIX,leike.cc
+DOMAIN-SUFFIX,hiwifi.com
+
+# HPE Aruba / H3C / GL.iNet / Synology / Razer / NEC
+DOMAIN,instant.arubanetworks.com
+DOMAIN,setmeup.arubanetworks.com
+DOMAIN,oasisauth.h3c.com
+DOMAIN,console.gl-inet.com
+DOMAIN,router.synology.com
+DOMAIN,sila.razer.com
+DOMAIN,aterm.me
+
+# AVM FRITZ!Box（.box 为公网 gTLD，仅精确匹配官方本地管理域）
+DOMAIN,fritz.box
+DOMAIN,myfritz.box
+DOMAIN,fritz.nas
+DOMAIN,fritz.repeater
+
+# 运营商光猫 / CPE / 本地 DNS 面板（非公网 TLD）
+DOMAIN-SUFFIX,my.router
+DOMAIN-SUFFIX,router.ctc
+DOMAIN-SUFFIX,wifi.cmcc
+DOMAIN,homerouter.cpe
+DOMAIN,speedport.ip
+DOMAIN,ntt.setup
+DOMAIN,web.setup
+DOMAIN,mobile.hotspot
+DOMAIN,pi.hole
+
+# ---- 5. 私网组网 / 本地直连 HTTPS / 本地回环与客户端快捷登录域 ----
+# Tailscale MagicDNS / Ubiquiti UniFi / Plex 本地安全连接
+DOMAIN-SUFFIX,ts.net
+DOMAIN-SUFFIX,ui.direct
+DOMAIN-SUFFIX,plex.direct
+
+# 本地 127.0.0.1 通配回环与 Steam 本地回环
+DOMAIN-SUFFIX,localtest.me
+DOMAIN-SUFFIX,lvh.me
+DOMAIN-SUFFIX,steamloopback.host
+
+# QQ / 微信 / 企业微信本地快捷登录
+DOMAIN-SUFFIX,localhost.ptlogin2.qq.com
+DOMAIN-SUFFIX,localhost.sec.qq.com
+DOMAIN,localhost.weixin.qq.com
+DOMAIN,localhost.work.weixin.qq.com
+
+# AdGuard / Kaspersky 本地脚本注入拦截域
+DOMAIN,local.adguard.org
+DOMAIN,injections.adguard.org
+DOMAIN-SUFFIX,kis.v2.scr.kaspersky-labs.com
