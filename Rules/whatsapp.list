@@ -1,0 +1,13 @@
+# WhatsApp 补充规则
+# 仅收录 domain-list-community (whatsapp) 中尚未覆盖的官方验证域名与客户端标识
+
+# WhatsApp 官方域名补充（权威 NS 为 ns.whatsapp.net）
+DOMAIN-SUFFIX,whatsapp.biz
+DOMAIN-SUFFIX,wl.co
+
+# WhatsApp 客户端 User-Agent 与进程
+USER-AGENT,WhatsApp*
+PROCESS-NAME,WhatsApp
+PROCESS-NAME,WhatsApp.exe
+PROCESS-NAME,com.whatsapp
+PROCESS-NAME,com.whatsapp.w4b

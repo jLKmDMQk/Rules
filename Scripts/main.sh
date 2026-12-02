@@ -7,6 +7,7 @@ scripts=(
     "Overseas/overseas.sh"
 
     "Others/ai-ip.py"
+    "Others/cloudflare-ip.py"
     "Others/google-ip.py"
 
     "Sites/360.sh"
@@ -18,17 +19,18 @@ scripts=(
     "Sites/baidu.sh"
     "Sites/bilibili.sh"
     "Sites/bytedance.sh"
+    "Sites/cloudflare.sh"
     "Sites/cryptocurrency.sh"
     "Sites/google.sh"
     "Sites/openai.sh"
     "Sites/porn.sh"
     "Sites/speedtest.sh"
     "Sites/tencent.sh"
+    "Sites/whatsapp.sh"
 
     "Others/Github.py"
     "Others/SharePoint.py"
     "Others/china-ip.sh"
-    "Others/cloudflare-ip.sh"
     "Others/cernet.sh"
     "Others/cmcc-ip.sh"
     "Others/unicom_cnc-ip.sh"
