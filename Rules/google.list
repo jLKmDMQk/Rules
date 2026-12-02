@@ -1,0 +1,56 @@
+# Google 补充规则
+# 仅收录 ios_rule_script / domain-list-community 及其引用的上游数据源中尚未覆盖的官方域名与进程
+
+# Google Workspace 官方防火墙放行域名补充
+DOMAIN-SUFFIX,googlegroups.com
+
+# Google AI / Gemini / Firebase Studio
+DOMAIN-SUFFIX,colab.new
+DOMAIN-SUFFIX,firebase.studio
+DOMAIN-SUFFIX,g.ai
+DOMAIN-SUFFIX,gemini.new
+DOMAIN-SUFFIX,google.ai
+
+# Google Cloud / 安全 / 开发者服务
+DOMAIN-SUFFIX,angular.dev
+DOMAIN-SUFFIX,angular.io
+DOMAIN-SUFFIX,apigee.net
+DOMAIN-SUFFIX,appsheet.com
+DOMAIN-SUFFIX,cameyo.com
+DOMAIN-SUFFIX,keras.io
+DOMAIN-SUFFIX,looker.com
+DOMAIN-SUFFIX,mandiant.com
+DOMAIN-SUFFIX,pkg.dev
+DOMAIN-SUFFIX,qwiklabs.com
+DOMAIN-SUFFIX,virustotal.com
+
+# Google 官方 .new 快捷域名
+DOMAIN-SUFFIX,cal.new
+DOMAIN-SUFFIX,deck.new
+DOMAIN-SUFFIX,doc.new
+DOMAIN-SUFFIX,document.new
+DOMAIN-SUFFIX,form.new
+DOMAIN-SUFFIX,forms.new
+DOMAIN-SUFFIX,jam.new
+DOMAIN-SUFFIX,keep.new
+DOMAIN-SUFFIX,mail.new
+DOMAIN-SUFFIX,note.new
+DOMAIN-SUFFIX,presentation.new
+DOMAIN-SUFFIX,sheet.new
+DOMAIN-SUFFIX,site.new
+DOMAIN-SUFFIX,sites.new
+DOMAIN-SUFFIX,slide.new
+DOMAIN-SUFFIX,spreadsheet.new
+DOMAIN-SUFFIX,vids.new
+
+# Google / Alphabet 旗下产品与子公司补充
+DOMAIN-SUFFIX,intrinsic.ai
+DOMAIN-SUFFIX,mineral.ai
+DOMAIN-SUFFIX,photomath.com
+DOMAIN-SUFFIX,photomath.net
+DOMAIN-SUFFIX,socratic.org
+
+# Google 客户端进程补充
+PROCESS-NAME,GoogleDriveFS.exe
+PROCESS-NAME,com.google.android.apps.youtube.music
+PROCESS-NAME,com.google.android.youtube

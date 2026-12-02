@@ -6,6 +6,8 @@ scripts=(
     "China/china-max.sh"
     "Overseas/overseas.sh"
 
+    "Others/google-ip.py"
+
     "Sites/360.sh"
     "Sites/ai.sh"
     "Sites/alibaba.sh"
@@ -15,6 +17,7 @@ scripts=(
     "Sites/bilibili.sh"
     "Sites/bytedance.sh"
     "Sites/cryptocurrency.sh"
+    "Sites/google.sh"
     "Sites/porn.sh"
     "Sites/speedtest.sh"
     "Sites/tencent.sh"

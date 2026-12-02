@@ -628,6 +628,24 @@ def cmd_extract(args: argparse.Namespace) -> None:
             f.writelines(rule_lines)
 
 
+def _collapse_ip_rules(rules: Iterable[SurgeRule]) -> List[SurgeRule]:
+    ipv4_nets: List[ipaddress.IPv4Network] = []
+    ipv6_nets: List[ipaddress.IPv6Network] = []
+    result: List[SurgeRule] = []
+    for rule in rules:
+        if rule.rule_type == "IP-CIDR" and not rule.flags and not rule.kv_options:
+            ipv4_nets.append(ipaddress.IPv4Network(rule.value, strict=False))
+        elif rule.rule_type == "IP-CIDR6" and not rule.flags and not rule.kv_options:
+            ipv6_nets.append(ipaddress.IPv6Network(rule.value, strict=False))
+        else:
+            result.append(rule)
+    for net in ipaddress.collapse_addresses(ipv4_nets):
+        result.append(SurgeRule("IP-CIDR", str(net)))
+    for net6 in ipaddress.collapse_addresses(ipv6_nets):
+        result.append(SurgeRule("IP-CIDR6", str(net6)))
+    return result
+
+
 def cmd_build(args: argparse.Namespace) -> None:
     excluded_domains, excluded_suffixes = _load_exclusions(
         Path(args.excluded_domains) if args.excluded_domains else None
@@ -668,7 +686,7 @@ def cmd_build(args: argparse.Namespace) -> None:
                 if rule is not None:
                     add_rule(rule)
 
-    sorted_rules = sorted(registry.values(), key=_sort_key)
+    sorted_rules = sorted(_collapse_ip_rules(registry.values()), key=_sort_key)
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("w", encoding="utf-8") as f:

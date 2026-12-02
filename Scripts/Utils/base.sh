@@ -19,6 +19,8 @@ function download_file() {
 
     if [[ $url =~ ^https?:// ]]; then
         wget -q -O "$file_path" "$url"
+    elif [ -f "$url" ]; then
+        cat "$url" >"$file_path"
     elif [[ $url == *"/"* ]]; then
         cat "./dependence/ios_rule_script/$url" >"$file_path"
     else
