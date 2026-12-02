@@ -9,6 +9,7 @@ scripts=(
     "Others/ai-ip.py"
     "Others/cloudflare-ip.py"
     "Others/google-ip.py"
+    "Others/telegram-ip.py"
 
     "Sites/360.sh"
     "Sites/ai.sh"
@@ -25,6 +26,7 @@ scripts=(
     "Sites/openai.sh"
     "Sites/porn.sh"
     "Sites/speedtest.sh"
+    "Sites/telegram.sh"
     "Sites/tencent.sh"
     "Sites/whatsapp.sh"
 

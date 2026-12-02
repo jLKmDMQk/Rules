@@ -1,0 +1,16 @@
+# Telegram 补充规则
+# 仅收录 domain-list-community (telegram) 中尚未覆盖的官方验证域名与客户端进程
+
+# Telegram 官方域名补充
+DOMAIN-SUFFIX,legra.ph
+DOMAIN-SUFFIX,stel.com
+
+# Telegram 官方客户端进程
+PROCESS-NAME,Telegram
+PROCESS-NAME,Telegram Desktop
+PROCESS-NAME,Telegram Lite
+PROCESS-NAME,Telegram.exe
+PROCESS-NAME,org.telegram.messenger
+PROCESS-NAME,org.telegram.messenger.web
+PROCESS-NAME,org.thunderdog.challegram
+PROCESS-NAME,telegram-desktop
