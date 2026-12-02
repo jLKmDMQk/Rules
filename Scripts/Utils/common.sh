@@ -77,7 +77,12 @@ function sites_common_handle() {
     fi
 
     if [ -n "$target_2_file" ]; then
-        handle_to_surge_ruleset "$domain_list_file" "$ruleset_raw_list_file" "$target_2_file" "$excluded_domain_raw_list_file"
+        local effective_excluded_rule_types=(
+            "DOMAIN-KEYWORD"
+            "DOMAIN-WILDCARD"
+            "${excluded_rule_types[@]}"
+        )
+        handle_to_surge_ruleset "$domain_list_file" "$ruleset_raw_list_file" "$target_2_file" "$excluded_domain_raw_list_file" "${effective_excluded_rule_types[@]}"
     fi
 
     if [ -n "$target_3_file" ]; then

@@ -66,7 +66,7 @@ function sort_and_deduplicate() {
     source_file_path="$1"
     target_file_path="$2"
 
-    cat "$source_file_path" | sort | cut -f2- | uniq | sed '/^\s*$/d' | sed '/^$/d' >"$target_file_path"
+    python3 ./Scripts/Utils/surge_ruleset.py dedupe-domains "$source_file_path" --output "$target_file_path"
 }
 
 function handle_to_surge_domain_ruleset() {
@@ -82,6 +82,11 @@ function handle_to_surge_ruleset() {
     ruleset_source_file_path="$2"
     target_file_path="$3"
     excluded_domains_file_path="$4"
+    if [ $# -ge 4 ]; then
+        shift 4
+    else
+        shift $#
+    fi
 
     cmd=(python3 ./Scripts/Utils/surge_ruleset.py build --output "$target_file_path")
     if [ -n "$domain_source_file_path" ] && [ -f "$domain_source_file_path" ]; then
@@ -93,6 +98,11 @@ function handle_to_surge_ruleset() {
     if [ -n "$excluded_domains_file_path" ] && [ -f "$excluded_domains_file_path" ]; then
         cmd+=(--excluded-domains "$excluded_domains_file_path")
     fi
+    for rule_type in "$@"; do
+        if [ -n "$rule_type" ]; then
+            cmd+=(--exclude-type "$rule_type")
+        fi
+    done
     "${cmd[@]}"
 }
 

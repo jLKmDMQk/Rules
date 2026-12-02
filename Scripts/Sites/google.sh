@@ -15,7 +15,6 @@ rule_set_urls=(
     "rule/Surge/AMP/AMP.list"
     "rule/Surge/Android/Android.list"
     "rule/Surge/BardAI/BardAI.list"
-    "rule/Surge/Chromecast/Chromecast.list"
     "rule/Surge/Gemini/Gemini.list"
     "rule/Surge/Google/Google.list"
     "rule/Surge/GoogleEarth/GoogleEarth.list"

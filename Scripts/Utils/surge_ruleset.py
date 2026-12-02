@@ -442,11 +442,11 @@ def parse_rule(raw_line: str, depth: int = 0) -> Optional[SurgeRule]:
         return None
 
     if rule_type == "DOMAIN":
-        value = re.sub(r"[ \t]*#.*$", "", value).strip()
+        value = re.sub(r"[ \t]*#.*$", "", value).strip().rstrip(".").lower()
         if not value or any(ch.isspace() for ch in value) or "," in value:
             return None
     elif rule_type == "DOMAIN-SUFFIX":
-        value = re.sub(r"[ \t]*#.*$", "", value).strip().lstrip(".")
+        value = re.sub(r"[ \t]*#.*$", "", value).strip().lstrip(".").rstrip(".").lower()
         if not value or any(ch.isspace() for ch in value) or "," in value:
             return None
     elif rule_type == "DOMAIN-KEYWORD":
@@ -628,6 +628,70 @@ def cmd_extract(args: argparse.Namespace) -> None:
             f.writelines(rule_lines)
 
 
+def _has_covering_suffix(
+    domain: str, suffix_set: Set[str], include_self: bool
+) -> bool:
+    candidate = domain
+    if not include_self:
+        dot = candidate.find(".")
+        if dot == -1:
+            return False
+        candidate = candidate[dot + 1 :]
+    while True:
+        if candidate in suffix_set:
+            return True
+        dot = candidate.find(".")
+        if dot == -1:
+            return False
+        candidate = candidate[dot + 1 :]
+
+
+def _dedupe_domains(
+    domains: Iterable[str], suffixes: Iterable[str]
+) -> Tuple[List[str], List[str]]:
+    suffix_set: Set[str] = {
+        s.strip().lstrip(".").rstrip(".").lower()
+        for s in suffixes
+        if s.strip().lstrip(".").rstrip(".")
+    }
+    minimal_suffixes: Set[str] = {
+        s
+        for s in suffix_set
+        if not _has_covering_suffix(s, suffix_set, include_self=False)
+    }
+    minimal_domains: Set[str] = set()
+    for d in domains:
+        clean = d.strip().rstrip(".").lower()
+        if not clean:
+            continue
+        if not _has_covering_suffix(clean, minimal_suffixes, include_self=True):
+            minimal_domains.add(clean)
+    return sorted(minimal_domains), sorted(minimal_suffixes)
+
+
+def _dedupe_domain_rules(rules: Iterable[SurgeRule]) -> List[SurgeRule]:
+    plain_domains: List[str] = []
+    plain_suffixes: List[str] = []
+    result: List[SurgeRule] = []
+    for rule in rules:
+        if rule.rule_type == "DOMAIN" and not rule.flags and not rule.kv_options:
+            plain_domains.append(rule.value)
+        elif (
+            rule.rule_type == "DOMAIN-SUFFIX"
+            and not rule.flags
+            and not rule.kv_options
+        ):
+            plain_suffixes.append(rule.value)
+        else:
+            result.append(rule)
+    minimal_domains, minimal_suffixes = _dedupe_domains(plain_domains, plain_suffixes)
+    for d in minimal_domains:
+        result.append(SurgeRule("DOMAIN", d))
+    for s in minimal_suffixes:
+        result.append(SurgeRule("DOMAIN-SUFFIX", s))
+    return result
+
+
 def _collapse_ip_rules(rules: Iterable[SurgeRule]) -> List[SurgeRule]:
     ipv4_nets: List[ipaddress.IPv4Network] = []
     ipv6_nets: List[ipaddress.IPv6Network] = []
@@ -646,14 +710,53 @@ def _collapse_ip_rules(rules: Iterable[SurgeRule]) -> List[SurgeRule]:
     return result
 
 
+def cmd_dedupe_domains(args: argparse.Namespace) -> None:
+    src = Path(args.input)
+    domains: List[str] = []
+    suffixes: List[str] = []
+    if src.exists():
+        for raw in src.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = raw.replace("\r", "").strip()
+            if not line:
+                continue
+            if "\t" in line:
+                _, entry = line.split("\t", 1)
+                entry = entry.strip()
+            else:
+                entry = line
+            if not entry or entry.startswith(("#", ";", "//")):
+                continue
+            if entry.startswith("."):
+                suffixes.append(entry[1:])
+            else:
+                domains.append(entry)
+
+    minimal_domains, minimal_suffixes = _dedupe_domains(domains, suffixes)
+    out_path = Path(args.output)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with out_path.open("w", encoding="utf-8") as f:
+        for d in minimal_domains:
+            f.write(f"{d}\n")
+        for s in minimal_suffixes:
+            f.write(f".{s}\n")
+
+
 def cmd_build(args: argparse.Namespace) -> None:
     excluded_domains, excluded_suffixes = _load_exclusions(
         Path(args.excluded_domains) if args.excluded_domains else None
     )
+    excluded_types: Set[str] = set()
+    for raw_type in args.exclude_type or ():
+        t = raw_type.strip().upper()
+        t = RULE_TYPE_ALIASES.get(t, t)
+        if t:
+            excluded_types.add(t)
 
     registry: Dict[Tuple[str, str], SurgeRule] = {}
 
     def add_rule(rule: SurgeRule) -> None:
+        if rule.rule_type in excluded_types:
+            return
         if rule.rule_type in ("DOMAIN", "DOMAIN-SUFFIX") and _is_domain_excluded(
             rule.value, excluded_domains, excluded_suffixes
         ):
@@ -672,11 +775,13 @@ def cmd_build(args: argparse.Namespace) -> None:
                 if not line or line.startswith(("#", ";", "//")):
                     continue
                 if line.startswith("."):
-                    domain = line[1:].strip()
+                    domain = line[1:].strip().rstrip(".").lower()
                     if domain:
                         add_rule(SurgeRule("DOMAIN-SUFFIX", domain))
                 else:
-                    add_rule(SurgeRule("DOMAIN", line))
+                    domain = line.rstrip(".").lower()
+                    if domain:
+                        add_rule(SurgeRule("DOMAIN", domain))
 
     if args.rules:
         rules_path = Path(args.rules)
@@ -686,7 +791,8 @@ def cmd_build(args: argparse.Namespace) -> None:
                 if rule is not None:
                     add_rule(rule)
 
-    sorted_rules = sorted(_collapse_ip_rules(registry.values()), key=_sort_key)
+    deduped = _collapse_ip_rules(_dedupe_domain_rules(registry.values()))
+    sorted_rules = sorted(deduped, key=_sort_key)
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("w", encoding="utf-8") as f:
@@ -706,12 +812,26 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     p_extract.add_argument("--rules-out", help="Append Surge ruleset lines to this file")
     p_extract.set_defaults(func=cmd_extract)
 
+    p_dedupe = subparsers.add_parser(
+        "dedupe-domains",
+        help="Sort and deduplicate domain entries, removing subdomains covered by parent suffixes",
+    )
+    p_dedupe.add_argument("input", help="Input raw domain list path")
+    p_dedupe.add_argument("--output", required=True, help="Output Surge DOMAIN-SET path")
+    p_dedupe.set_defaults(func=cmd_dedupe_domains)
+
     p_build = subparsers.add_parser(
         "build", help="Merge, deduplicate, sort, and write a Surge RULE-SET file"
     )
     p_build.add_argument("--domain-list", help="Surge DOMAIN-SET file path")
     p_build.add_argument("--rules", help="Raw Surge rules file path")
     p_build.add_argument("--excluded-domains", help="Excluded domains file path")
+    p_build.add_argument(
+        "--exclude-type",
+        action="append",
+        default=[],
+        help="Rule type to exclude from output (repeatable)",
+    )
     p_build.add_argument("--output", required=True, help="Output Surge RULE-SET path")
     p_build.set_defaults(func=cmd_build)
 
