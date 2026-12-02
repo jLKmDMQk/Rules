@@ -1,0 +1,21 @@
+# Apple Push Notification service (APNs) 专属规则
+# 仅收录经 Apple 官方文档与多地区实测验证的 APNs 专属域名、CNAME 调度链与系统守护进程
+# 故意排除宽泛的 akadns.net 与 apple.com.edgekey.net，避免误伤其他 Apple 服务与 Akamai 站点
+
+# Apple APNs 官方主域名（覆盖 init*、*-courier、*-courier2、api*、web*、webcourier*、*.sandbox 等）
+DOMAIN-SUFFIX,push.apple.com
+
+# APNs 专属 Akamai GTM / CNAME 调度域名
+DOMAIN-SUFFIX,push-apple.com.akadns.net
+DOMAIN-SUFFIX,courier-push-apple.com.akadns.net
+DOMAIN-SUFFIX,courier-sandbox-push-apple.com.akadns.net
+DOMAIN-SUFFIX,courier2-push-apple.com.akadns.net
+DOMAIN-SUFFIX,courier2-sandbox-push-apple.com.akadns.net
+
+# APNs Config Bag（init-p01st / init-s01st）实测 CDN CNAME 域名
+DOMAIN-SUFFIX,push.v.aaplimg.com
+DOMAIN-SUFFIX,push.apple.com.edgesuite.net
+DOMAIN-SUFFIX,push.apple.com.edgekey.net
+
+# Apple APNs 系统守护进程（macOS / iOS）
+PROCESS-NAME,apsd

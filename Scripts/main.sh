@@ -7,6 +7,7 @@ scripts=(
     "Overseas/overseas.sh"
 
     "Others/ai-ip.py"
+    "Others/apns-ip.py"
     "Others/cloudflare-ip.py"
     "Others/google-ip.py"
     "Others/telegram-ip.py"
@@ -16,6 +17,7 @@ scripts=(
     "Sites/alibaba.sh"
     "Sites/always-real-ip.sh"
     "Sites/anthropic.sh"
+    "Sites/apns.sh"
     "Sites/apple.sh"
     "Sites/baidu.sh"
     "Sites/bilibili.sh"
