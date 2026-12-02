@@ -14,6 +14,12 @@ from rules_builder.config import ProjectConfig, SiteConfig, load_config
 from rules_builder.core.geosite import GeositeLoader
 from rules_builder.core.git_deps import ensure_repos
 from rules_builder.core.http import HttpClient
+from rules_builder.core.mihomo import (
+    MihomoConverter,
+    MrsCompiler,
+    build_mihomo_ruleset,
+    ensure_mihomo,
+)
 from rules_builder.core.surge_ruleset import (
     DEFAULT_EXCLUDED_RULE_TYPES,
     SurgeRule,
@@ -24,15 +30,15 @@ from rules_builder.core.surge_ruleset import (
     normalize_domain,
     parse_domain_list_lines,
 )
-from rules_builder.emitters import write_artifact
+from rules_builder.emitters import write_artifact, write_binary_artifact
 from rules_builder.emitters.domain import (
     render_clash_domain,
+    render_clash_ruleset,
     render_common_domain_list,
-    render_sing_box_domain,
     render_surge_domain_set,
     render_surge_ruleset,
 )
-from rules_builder.providers import IP_PROVIDERS, RULE_SOURCE_PROVIDERS
+from rules_builder.providers import IP_PROVIDERS, MRS_IP_PROVIDERS, RULE_SOURCE_PROVIDERS
 from rules_builder.providers.dns_mapping import build_dns_mapping
 from rules_builder.providers.operator_ip import build_ip_list
 
@@ -42,7 +48,6 @@ ASSET_BRANCH_DIRS = (
     "smartdns",
     "surge",
     "routeros",
-    "sing-box",
     "clash",
     "releases",
 )
@@ -59,12 +64,16 @@ class BuildPipeline:
         output_dir: Path,
         http: HttpClient | None = None,
         max_workers: int = 8,
+        mrs_compiler: MrsCompiler | None = None,
+        mihomo_bin: str | Path | None = None,
     ) -> None:
         self.config = config
         self.root_dir = root_dir
         self.output_dir = output_dir
         self.http = http if http is not None else HttpClient()
         self.max_workers = max(1, max_workers)
+        self.mrs_compiler = mrs_compiler
+        self.mihomo_bin = mihomo_bin
         self._rule_provider_cache: dict[str, tuple[str, ...]] = {}
         self._rule_provider_lock = threading.Lock()
 
@@ -157,6 +166,18 @@ class BuildPipeline:
                 return path.read_text(encoding="utf-8", errors="replace").splitlines()
         raise ValueError(f"不支持的数据源引用：{ref}")
 
+    def _needs_mrs(self, selected: set[str]) -> bool:
+        if any(name in MRS_IP_PROVIDERS for name in selected):
+            return True
+        for name in selected:
+            ip_cfg = self.config.ip_lists.get(name)
+            if ip_cfg is not None and "clash_ipcidr_mrs" in ip_cfg.outputs:
+                return True
+            site = self.config.sites.get(name)
+            if site is not None and "clash_domain_mrs" in site.outputs:
+                return True
+        return False
+
     def _build_site(
         self,
         site: SiteConfig,
@@ -164,11 +185,12 @@ class BuildPipeline:
         work_output_dir: Path,
         geosite_loader: GeositeLoader,
         repo_dirs: dict[str, Path],
+        mrs_compiler: MrsCompiler | None = None,
     ) -> None:
         raw_domains: list[str] = []
         raw_suffixes: list[str] = []
         raw_rules: list[SurgeRule] = []
-        need_ruleset = "surge_ruleset" in site.outputs
+        need_ruleset = "surge_ruleset" in site.outputs or "clash_ruleset" in site.outputs
 
         for ref in site.rule_sets:
             lines = self._load_source_lines(
@@ -220,15 +242,17 @@ class BuildPipeline:
         minimal_domains, minimal_suffixes = dedupe_domains(
             raw_domains, raw_suffixes, allowed_cctlds=site.allowed_cctlds
         )
+        effective_excluded_types = (
+            *DEFAULT_EXCLUDED_RULE_TYPES,
+            *site.excluded_rule_types,
+        )
+        clash_domain_yaml: str | None = None
 
         for fmt_key, rel_path in site.outputs.items():
             if fmt_key == "surge_domain":
                 content = render_surge_domain_set(minimal_domains, minimal_suffixes)
+                write_artifact(work_output_dir, rel_path, content, group=site.group)
             elif fmt_key == "surge_ruleset":
-                effective_excluded_types = (
-                    *DEFAULT_EXCLUDED_RULE_TYPES,
-                    *site.excluded_rule_types,
-                )
                 built_rules = build_ruleset(
                     domains=minimal_domains,
                     suffixes=minimal_suffixes,
@@ -239,15 +263,35 @@ class BuildPipeline:
                     allowed_cctlds=site.allowed_cctlds,
                 )
                 content = render_surge_ruleset(built_rules)
+                write_artifact(work_output_dir, rel_path, content, group=site.group)
             elif fmt_key == "list":
                 content = render_common_domain_list(minimal_domains, minimal_suffixes)
-            elif fmt_key == "sing_box":
-                content = render_sing_box_domain(minimal_domains, minimal_suffixes)
-            elif fmt_key == "clash":
-                content = render_clash_domain(minimal_domains, minimal_suffixes)
+                write_artifact(work_output_dir, rel_path, content, group=site.group)
+            elif fmt_key == "clash_domain":
+                if clash_domain_yaml is None:
+                    clash_domain_yaml = render_clash_domain(minimal_domains, minimal_suffixes)
+                write_artifact(work_output_dir, rel_path, clash_domain_yaml, group=site.group)
+            elif fmt_key == "clash_domain_mrs":
+                if mrs_compiler is None:
+                    raise RuntimeError(f"site:{site.name} 需要编译 .mrs 但未提供 mrs_compiler")
+                if clash_domain_yaml is None:
+                    clash_domain_yaml = render_clash_domain(minimal_domains, minimal_suffixes)
+                mrs_bytes = mrs_compiler("domain", clash_domain_yaml)
+                write_binary_artifact(work_output_dir, rel_path, mrs_bytes, group=site.group)
+            elif fmt_key == "clash_ruleset":
+                mihomo_rules = build_mihomo_ruleset(
+                    domains=minimal_domains,
+                    suffixes=minimal_suffixes,
+                    rules=raw_rules,
+                    excluded_domains=excluded_domains,
+                    excluded_suffixes=excluded_suffixes,
+                    excluded_types=effective_excluded_types,
+                    allowed_cctlds=site.allowed_cctlds,
+                )
+                content = render_clash_ruleset(mihomo_rules)
+                write_artifact(work_output_dir, rel_path, content, group=site.group)
             else:
                 raise ValueError(f"未知站点输出类型：{fmt_key}")
-            write_artifact(work_output_dir, rel_path, content, group=site.group)
 
         print(
             f"site:{site.name}：生成 {len(minimal_domains)} 条精确域名，"
@@ -307,7 +351,7 @@ class BuildPipeline:
         is_full_build = not targets
         selected = self.resolve_targets(targets)
 
-        # Phase 0: Upstream git repositories (only clone repos needed by selected targets)
+        # Phase 0: Upstream git repositories & Mihomo binary (only what selected targets need)
         needed_repos = self._required_repo_names(selected)
         if not skip_deps and needed_repos:
             ensure_repos(
@@ -315,6 +359,15 @@ class BuildPipeline:
                 self.root_dir,
                 refresh=refresh_deps,
             )
+
+        mrs_compiler = self.mrs_compiler
+        if mrs_compiler is None and self._needs_mrs(selected):
+            mihomo_path = ensure_mihomo(
+                self.root_dir,
+                mihomo_bin=self.mihomo_bin,
+                refresh=refresh_deps and not skip_deps,
+            )
+            mrs_compiler = MihomoConverter(mihomo_path)
 
         repo_dirs = {
             name: self.root_dir / dep.path
@@ -343,12 +396,22 @@ class BuildPipeline:
             for name, fn in IP_PROVIDERS.items():
                 if name in selected:
                     phase1_tasks.append(
-                        (name, lambda f=fn, d=work_output_dir: f(self.http, d))
+                        (
+                            name,
+                            lambda f=fn, d=work_output_dir, mc=mrs_compiler: f(
+                                self.http, d, mrs_compiler=mc
+                            ),
+                        )
                     )
             for name, cfg in self.config.ip_lists.items():
                 if name in selected:
                     phase1_tasks.append(
-                        (name, lambda c=cfg, d=work_output_dir: build_ip_list(c, self.http, d))
+                        (
+                            name,
+                            lambda c=cfg, d=work_output_dir, mc=mrs_compiler: build_ip_list(
+                                c, self.http, d, mrs_compiler=mc
+                            ),
+                        )
                     )
             self._run_concurrent(phase1_tasks)
 
@@ -386,11 +449,12 @@ class BuildPipeline:
                 self._run_concurrent(
                     (
                         f"site:{site.name}",
-                        lambda s=site, d=work_output_dir: self._build_site(
+                        lambda s=site, d=work_output_dir, mc=mrs_compiler: self._build_site(
                             s,
                             work_output_dir=d,
                             geosite_loader=geosite_loader,
                             repo_dirs=repo_dirs,
+                            mrs_compiler=mc,
                         ),
                     )
                     for site in ready

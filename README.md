@@ -7,28 +7,28 @@
 - **零第三方依赖**：仅使用 Python 3.11+ 标准库（`tomllib`、`ipaddress`、`urllib`、`concurrent.futures` 等），CI 运行于 Python 3.15。
 - **配置与代码分离**：所有站点规则集、运营商 IP 列表与本地 DNS 映射均在 `configs/*.toml` 中声明式维护，新增常规站点无需改代码。
 - **智能去重与聚合**：
-  - 域名自动执行父后缀覆盖去重（例如存在 `.example.com` 时自动剔除冗余的 `api.example.com` 与 `.sub.example.com`）。
+  - 域名自动执行父后缀覆盖去重、IDN Punycode 归一化及裸 2 字母 ccTLD 防污染保护（按需显式放行如 `china-max` 的 `.cn`）。
   - IPv4 / IPv6 网段自动执行 CIDR 聚合（`collapse_addresses`）与合法性校验。
-  - Surge `RULE-SET` 支持全部规则类型归一化、跨客户端别名转换（Clash / Quantumult X → Surge），并默认剥离 `no-resolve` / `extended-matching` 及过滤 `DOMAIN-KEYWORD` / `DOMAIN-WILDCARD`。
-- **并发构建与原子发布**：DAG 自动解析目标依赖，并发拉取并缓存远端 URL，全量构建先写入临时目录校验通过后再原子切换，避免半成品污染发布分支。
+  - Surge `RULE-SET` 支持全部规则类型归一化、跨客户端别名转换（Clash / Quantumult X → Surge），默认剥离 `no-resolve` / `extended-matching` 并过滤 `DOMAIN-KEYWORD` / `DOMAIN-WILDCARD`。
+  - Clash / Mihomo 规则集严格遵守 Mihomo 规范：站点同时生成 `domain` YAML、`domain` 二进制 `.mrs` 与 `classical` 综合 `*-ruleset.yaml`（自动转换 `DST-PORT` / `SRC-IP-CIDR` / `NETWORK` 并过滤 Surge 专属规则如 `USER-AGENT` / `URL-REGEX` / `HOSTNAME-TYPE`）；IP 列表同时生成 `ipcidr` YAML、`ipcidr` 二进制 `.mrs` 与含 ASN 的 `classical` `*-ruleset.yaml`。
+- **并发构建与原子发布**：DAG 自动解析目标依赖，并发拉取并缓存远端 URL，自动拉取官方最新版 Mihomo 编译 `.mrs`，全量构建先写入临时目录校验通过后再原子切换，避免半成品污染发布分支。
 
 ## 产物分支与订阅方式
 
-每日北京时间 `00:00`（UTC `16:00`）自动构建并强制推送至以下 7 个独立分支，同时刷新 jsDelivr CDN 缓存：
+每日北京时间 `00:00`（UTC `16:00`）自动构建并强制推送至以下 6 个独立分支，同时刷新 jsDelivr CDN 缓存：
 
 | 分支 | 用途 / 格式说明 |
 | :--- | :--- |
 | `releases` | **统一归类产物分支**（推荐）：按 `<格式大类>/<归属分组>/<文件名>` 两级目录组织全部产物（多厂商聚合混合规则统一归入 `hybrid/`） |
 | `surge` | Surge `DOMAIN-SET`（`*-domain.list`）、`RULE-SET`（`*-ruleset.list`）及本地 DNS 映射模块（`local-dns-mapping.sgmodule`） |
-| `clash` | Clash / Mihomo `rule-providers` YAML（站点规则为 `domain` 行为，IP 规则为 `classical` 行为） |
-| `sing-box` | sing-box v1 JSON 规则集（`*.json`） |
+| `clash` | Clash / Mihomo `rule-providers`：站点包含 `*-domain.yaml`（`domain`）、`*-domain.mrs`（`domain` 二进制）与 `*-ruleset.yaml`（`classical`）；IP 包含 `*-ip.yaml`（`ipcidr`）、`*-ip.mrs`（`ipcidr` 二进制）与 `*-ip-ruleset.yaml`（`classical`，含 ASN） |
 | `list` | 纯域名列表与纯 CIDR 列表（`*.list`） |
 | `routeros` | MikroTik RouterOS `/ip` & `/ipv6` `firewall address-list` 脚本（`*.rsc`） |
 | `smartdns` | SmartDNS `whitelist-ip.conf` |
 
 ### `releases` 分支目录结构
 
-`releases` 分支包含上述 6 个扁平分支的完整镜像，按两级目录组织：
+`releases` 分支包含上述 5 个扁平分支的完整镜像，按两级目录组织：
 
 ```text
 releases/
@@ -41,8 +41,7 @@ releases/
 │   ├── lan/          # lan-domain.list, lan-ruleset.list, lan-ip-ruleset.list
 │   ├── hybrid/       # china-site / china-max-site / china-ip / overseas-site / ai / cryptocurrency / porn / local-dns-mapping.sgmodule
 │   └── ...           # apns, apple, baidu, bilibili, bytedance, cloudflare, openai, qihoo, speedtest, whatsapp
-├── clash/            # 同上：<group>/<file>.yaml
-├── sing-box/         # 同上：<group>/<file>.json（含 hybrid/always-real-ip.json）
+├── clash/            # 同上：<group>/*-domain.{yaml,mrs}、*-ruleset.yaml、*-ip.{yaml,mrs}、*-ip-ruleset.yaml（含 hybrid/always-real-ip-*）
 ├── list/             # 同上：<group>/<file>.list（含 sharepoint/）
 ├── routeros/         # 同上：<group>/<file>.rsc（含 cernet/、cmcc/、unicom/、github/、sharepoint/）
 └── smartdns/
@@ -62,15 +61,16 @@ releases/
 
 - Surge Google 规则集：`https://cdn.jsdelivr.net/gh/jLKmDMQk/Rules@releases/surge/google/google-ruleset.list`
 - Surge Telegram 新加坡 DC5 IP：`https://cdn.jsdelivr.net/gh/jLKmDMQk/Rules@releases/surge/telegram/telegram-sg-ip-ruleset.list`
-- Clash Overseas 域名集：`https://cdn.jsdelivr.net/gh/jLKmDMQk/Rules@releases/clash/hybrid/overseas-site.yaml`
-- sing-box Always Real IP：`https://cdn.jsdelivr.net/gh/jLKmDMQk/Rules@releases/sing-box/hybrid/always-real-ip.json`
+- Mihomo Overseas 域名集（MRS）：`https://cdn.jsdelivr.net/gh/jLKmDMQk/Rules@releases/clash/hybrid/overseas-site-domain.mrs`
+- Mihomo Google 综合规则集（classical）：`https://cdn.jsdelivr.net/gh/jLKmDMQk/Rules@releases/clash/google/google-ruleset.yaml`
+- Mihomo Always Real IP（MRS，适用于 `fake-ip-filter`）：`https://cdn.jsdelivr.net/gh/jLKmDMQk/Rules@releases/clash/hybrid/always-real-ip-domain.mrs`
 - RouterOS 国内 IP 地址池：`https://cdn.jsdelivr.net/gh/jLKmDMQk/Rules@releases/routeros/hybrid/china-ip-list.rsc`
 
 ## 规则集一览
 
 ### 1. 动态官方 IP 规则集
 
-均直接从官方 API / 文档 / BGP 路由实时计算并输出 `list`、`surge`、`clash`、`sing-box`、`routeros`（部分附带额外兼容文件）：
+均直接从官方 API / 文档 / BGP 路由实时计算并输出 `list`、`surge`、`clash`（含 `.yaml` 与 `.mrs`）、`routeros`（部分附带额外兼容文件）：
 
 | 目标 | 产物前缀 | 数据源与处理逻辑 |
 | :--- | :--- | :--- |
@@ -85,12 +85,12 @@ releases/
 
 ### 2. 声明式 IP 列表（`configs/ip_lists.toml`）
 
-- `china-ip`：中国大陆 IP（输出 `list`、`surge`、`smartdns`、`sing-box`、`routeros`）
+- `china-ip`：中国大陆 IP（输出 `list`、`surge`、`smartdns`、`clash` 含 `.yaml` / `.mrs` / `-ruleset.yaml`、`routeros`）
 - `cernet`、`cmcc-ip`、`unicom_cnc-ip`：教育网 / 移动 / 联通 RouterOS 地址列表（`*.rsc`）
 
 ### 3. 站点规则集（`configs/sites.toml`）
 
-- **综合分流**：`china`、`china-max`、`overseas`（排除 `apple@all`）、`always-real-ip`、`lan`（融合 IANA 本地服务 `.arpa` 区域与 `lan-ip`）
+- **综合分流**：`china`、`china-max`、`overseas`（排除 `apple@all`）、`always-real-ip`（Mihomo `fake-ip-filter` 专用）、`lan`（融合 IANA 本地服务 `.arpa` 区域与 `lan-ip`）
 - **国际服务**：`ai`、`anthropic`、`apns`、`apple`、`cloudflare`、`cryptocurrency`、`google`、`openai`、`porn`、`speedtest`、`telegram`、`whatsapp`
 - **国内服务**：`360`（产物前缀 `qihoo`）、`alibaba`、`baidu`、`bilibili`、`bytedance`、`tencent`
 
@@ -113,7 +113,7 @@ releases/
 │   ├── cli.py                   # CLI 入口
 │   ├── config.py                # TOML 配置加载与严格校验
 │   ├── pipeline.py              # DAG 编排、并发执行与原子发布
-│   ├── core/                    # HTTP/DoH 缓存客户端、IP 运算、Git 依赖、Geosite、Surge 解析器
+│   ├── core/                    # HTTP/DoH 缓存客户端、IP 运算、Git 依赖、Geosite、Surge 解析器、Mihomo 规范与 MRS 编译
 │   ├── emitters/                # 各客户端格式输出器
 │   └── providers/               # 动态官方 IP / DNS 区域抓取器
 ├── tests/                       # 标准库 unittest 单元测试
@@ -122,7 +122,7 @@ releases/
 
 ## 本地使用
 
-环境要求：**Python 3.11+** 与 `git`，无需安装额外 Python 包。
+环境要求：**Python 3.11+** 与 `git`，无需安装额外 Python 包（编译 `.mrs` 时若本机未安装 `mihomo` 会自动下载官方最新二进制至 `dependence/bin/mihomo`，亦可通过 `--mihomo-bin` 或 `MIHOMO_BIN` 指定路径）。
 
 ```bash
 # 校验所有 TOML 配置、依赖关系和本地文件引用
@@ -137,7 +137,7 @@ python3 -m rules_builder build
 # 按需构建指定目标（自动解析并补跑其前置依赖，如 lan 会自动先构建 lan-ip）
 python3 -m rules_builder build google lan
 
-# 跳过重新拉取已有 ./dependence/，或强制重新拉取上游仓库
+# 跳过重新拉取已有 ./dependence/，或强制重新拉取上游仓库与最新 mihomo
 python3 -m rules_builder build --skip-deps
 python3 -m rules_builder build --refresh-deps
 
@@ -169,14 +169,15 @@ geosite = ["example@all"]                                # v2fly/domain-list-com
 excluded_geosite = []                                    # 排除的 geosite 条目
 excluded_domains = []                                    # 精确排除的域名/单标签后缀（不误伤子域）
 allowed_cctlds = []                                      # 显式放行的 2 字母 ccTLD（默认拦截防上游污染，如 china-max 放行 ["cn"]）
-excluded_rule_types = []                                 # 额外过滤的 Surge 规则类型
+excluded_rule_types = []                                 # 额外过滤的规则类型
 
 [sites.example.outputs]
 surge_domain = "surge/example-domain.list"
 surge_ruleset = "surge/example-ruleset.list"
 list = "list/example-site.list"
-sing_box = "sing-box/example-site.json"
-clash = "clash/example-site.yaml"
+clash_domain = "clash/example-domain.yaml"
+clash_domain_mrs = "clash/example-domain.mrs"
+clash_ruleset = "clash/example-ruleset.yaml"
 ```
 
 3. 运行 `python3 -m rules_builder validate` 与 `python3 -m unittest discover -s tests -v` 验证通过即可。

@@ -68,6 +68,7 @@ RULE_TYPE_ALIASES: dict[str, str] = {
     "IP6-CIDR": "IP-CIDR6",
     "DST-PORT": "DEST-PORT",
     "SRC-IP-CIDR": "SRC-IP",
+    "NETWORK": "PROTOCOL",
 }
 
 # Allowed per-line flags inside a Surge RULE-SET.

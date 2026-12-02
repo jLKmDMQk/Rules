@@ -9,6 +9,7 @@ from pathlib import Path
 
 from rules_builder.core.http import HttpClient
 from rules_builder.core.ip import IPNetwork
+from rules_builder.core.mihomo import MrsCompiler
 from rules_builder.emitters.ip import write_standard_ip_bundle
 
 ANTHROPIC_DOCS_URL = "https://platform.claude.com/docs/en/api/ip-addresses.md"
@@ -110,7 +111,12 @@ def openai_networks(http: HttpClient) -> set[IPNetwork]:
     return networks
 
 
-def run(http: HttpClient, output_dir: Path) -> None:
+def run(
+    http: HttpClient,
+    output_dir: Path,
+    *,
+    mrs_compiler: MrsCompiler | None = None,
+) -> None:
     # 两个来源均抓取、校验成功后再写入，失败时保留已有输出。
     anthropic_ips = anthropic_networks(http)
     openai_ips = openai_networks(http)
@@ -120,5 +126,12 @@ def run(http: HttpClient, output_dir: Path) -> None:
         anthropic_ips,
         group="anthropic",
         asns=(ANTHROPIC_ASN,),
+        mrs_compiler=mrs_compiler,
     )
-    write_standard_ip_bundle(output_dir, "openai-ip", openai_ips, group="openai")
+    write_standard_ip_bundle(
+        output_dir,
+        "openai-ip",
+        openai_ips,
+        group="openai",
+        mrs_compiler=mrs_compiler,
+    )

@@ -117,7 +117,7 @@ class TestProviders(unittest.TestCase):
             root = Path(tmp)
             (root / "Rules").mkdir()
             (root / "Rules/demo.list").write_text(
-                "DOMAIN-SUFFIX,demo.com\nDOMAIN,api.demo.com\nPROCESS-NAME,Demo\n",
+                "DOMAIN-SUFFIX,demo.com\nDOMAIN,api.demo.com\nPROCESS-NAME,Demo,include-children\nUSER-AGENT,DemoUA*\n",
                 encoding="utf-8",
             )
             (root / "Rules/base.list").write_text("a = 1.1.1.1", encoding="utf-8")
@@ -155,7 +155,9 @@ class TestProviders(unittest.TestCase):
                             "surge_domain": "surge/demo-domain.list",
                             "surge_ruleset": "surge/demo-ruleset.list",
                             "list": "list/demo-site.list",
-                            "clash": "clash/demo-site.yaml",
+                            "clash_domain": "clash/demo-domain.yaml",
+                            "clash_domain_mrs": "clash/demo-domain.mrs",
+                            "clash_ruleset": "clash/demo-ruleset.yaml",
                         },
                     )
                 },
@@ -170,7 +172,13 @@ class TestProviders(unittest.TestCase):
             )
 
             out = root / "result"
-            pipeline = BuildPipeline(cfg, root_dir=root, output_dir=out, max_workers=2)
+            pipeline = BuildPipeline(
+                cfg,
+                root_dir=root,
+                output_dir=out,
+                max_workers=2,
+                mrs_compiler=lambda behavior, yml: f"MRS:{behavior}:{len(yml)}".encode(),
+            )
             pipeline.run(targets=["demo"], skip_deps=True)
 
             self.assertEqual(
@@ -183,11 +191,24 @@ class TestProviders(unittest.TestCase):
             )
             self.assertEqual(
                 (out / "surge/demo-ruleset.list").read_text(encoding="utf-8"),
-                "DOMAIN-SUFFIX,demo-extra.com\nDOMAIN-SUFFIX,demo.com\nPROCESS-NAME,Demo\n",
+                "DOMAIN-SUFFIX,demo-extra.com\nDOMAIN-SUFFIX,demo.com\nUSER-AGENT,DemoUA*\nPROCESS-NAME,Demo,include-children\n",
             )
             self.assertEqual(
-                (out / "releases/surge/demo/demo-ruleset.list").read_text(encoding="utf-8"),
-                "DOMAIN-SUFFIX,demo-extra.com\nDOMAIN-SUFFIX,demo.com\nPROCESS-NAME,Demo\n",
+                (out / "clash/demo-ruleset.yaml").read_text(encoding="utf-8"),
+                '# rule-provider 使用 behavior: classical\n'
+                'payload:\n'
+                '  - "DOMAIN-SUFFIX,demo-extra.com"\n'
+                '  - "DOMAIN-SUFFIX,demo.com"\n'
+                '  - "PROCESS-NAME,Demo"\n',
+            )
+            self.assertEqual(
+                (out / "releases/clash/demo/demo-ruleset.yaml").read_text(encoding="utf-8"),
+                (out / "clash/demo-ruleset.yaml").read_text(encoding="utf-8"),
+            )
+            self.assertTrue((out / "clash/demo-domain.mrs").read_bytes().startswith(b"MRS:domain:"))
+            self.assertEqual(
+                (out / "releases/clash/demo/demo-domain.mrs").read_bytes(),
+                (out / "clash/demo-domain.mrs").read_bytes(),
             )
 
     def test_github_sharepoint_and_operator_release_mirror(self) -> None:
@@ -242,13 +263,33 @@ class TestProviders(unittest.TestCase):
                 outputs={
                     "list": "list/china-ip.list",
                     "smartdns": "smartdns/whitelist-ip.conf",
+                    "clash_ipcidr": "clash/china-ip.yaml",
+                    "clash_ipcidr_mrs": "clash/china-ip.mrs",
+                    "clash_ruleset": "clash/china-ip-ruleset.yaml",
                     "routeros": "routeros/china-ip-list.rsc",
                 },
             )
-            operator_ip.build_ip_list(cfg, fake, out)  # type: ignore[arg-type]
+            operator_ip.build_ip_list(
+                cfg,
+                fake,  # type: ignore[arg-type]
+                out,
+                mrs_compiler=lambda behavior, yml: f"MRS:{behavior}:{len(yml)}".encode(),
+            )
             self.assertEqual(
                 (out / "smartdns/whitelist-ip.conf").read_text(encoding="utf-8"),
                 (out / "releases/smartdns/hybrid/whitelist-ip.conf").read_text(encoding="utf-8"),
+            )
+            self.assertEqual(
+                (out / "clash/china-ip.yaml").read_text(encoding="utf-8"),
+                (out / "releases/clash/hybrid/china-ip.yaml").read_text(encoding="utf-8"),
+            )
+            self.assertEqual(
+                (out / "clash/china-ip-ruleset.yaml").read_text(encoding="utf-8"),
+                (out / "releases/clash/hybrid/china-ip-ruleset.yaml").read_text(encoding="utf-8"),
+            )
+            self.assertEqual(
+                (out / "clash/china-ip.mrs").read_bytes(),
+                (out / "releases/clash/hybrid/china-ip.mrs").read_bytes(),
             )
             self.assertEqual(
                 (out / "routeros/china-ip-list.rsc").read_text(encoding="utf-8"),

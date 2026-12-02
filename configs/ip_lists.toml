@@ -10,7 +10,9 @@ address_list = "china-ip-list"
 list = "list/china-ip.list"
 surge_raw = "surge/china-ip-ruleset.list"
 smartdns = "smartdns/whitelist-ip.conf"
-sing_box = "sing-box/china-ip.json"
+clash_ipcidr = "clash/china-ip.yaml"
+clash_ipcidr_mrs = "clash/china-ip.mrs"
+clash_ruleset = "clash/china-ip-ruleset.yaml"
 routeros = "routeros/china-ip-list.rsc"
 
 [ip_lists.cernet]

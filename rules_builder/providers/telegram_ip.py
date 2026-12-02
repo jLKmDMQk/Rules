@@ -9,6 +9,7 @@ from typing import TypeVar
 
 from rules_builder.core.http import HttpClient
 from rules_builder.core.ip import IPNetwork, collapse_networks, subtract_networks
+from rules_builder.core.mihomo import MrsCompiler
 from rules_builder.emitters.ip import write_standard_ip_bundle
 
 # Telegram 官方公布的 CIDR 列表
@@ -211,7 +212,12 @@ def collect_telegram_networks(
     return (all_v4, all_v6), regional_v4, regional_v6
 
 
-def run(http: HttpClient, output_dir: Path) -> None:
+def run(
+    http: HttpClient,
+    output_dir: Path,
+    *,
+    mrs_compiler: MrsCompiler | None = None,
+) -> None:
     (all_v4, all_v6), regional_v4, regional_v6 = collect_telegram_networks(http)
     all_asns = tuple(asn for _, asn, _ in TELEGRAM_REGIONS)
 
@@ -221,6 +227,7 @@ def run(http: HttpClient, output_dir: Path) -> None:
         [*all_v4, *all_v6],
         group="telegram",
         asns=all_asns,
+        mrs_compiler=mrs_compiler,
     )
     for region, asn, _ in sorted(TELEGRAM_REGIONS, key=lambda item: item[0]):
         write_standard_ip_bundle(
@@ -229,4 +236,5 @@ def run(http: HttpClient, output_dir: Path) -> None:
             [*regional_v4[region], *regional_v6[region]],
             group="telegram",
             asns=(asn,),
+            mrs_compiler=mrs_compiler,
         )

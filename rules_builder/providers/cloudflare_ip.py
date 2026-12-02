@@ -7,6 +7,7 @@ from pathlib import Path
 
 from rules_builder.core.http import HttpClient
 from rules_builder.core.ip import collapse_networks
+from rules_builder.core.mihomo import MrsCompiler
 from rules_builder.emitters.ip import write_standard_ip_bundle
 
 # Cloudflare 官方 IP 列表 API（与 https://www.cloudflare.com/ips-v4/ 和 /ips-v6/ 一致）
@@ -56,7 +57,12 @@ def cloudflare_networks(
     return ipv4_collapsed, ipv6_collapsed
 
 
-def run(http: HttpClient, output_dir: Path) -> None:
+def run(
+    http: HttpClient,
+    output_dir: Path,
+    *,
+    mrs_compiler: MrsCompiler | None = None,
+) -> None:
     v4_nets, v6_nets = cloudflare_networks(http)
     ipv4_cidrs = [str(net) for net in sorted(v4_nets)]
     write_standard_ip_bundle(
@@ -67,4 +73,5 @@ def run(http: HttpClient, output_dir: Path) -> None:
         asns=CLOUDFLARE_ASNS,
         # 保留原有 cf-ipv4.list 产物以兼容已有引用
         extra_outputs={"list/cf-ipv4.list": "\n".join(ipv4_cidrs) + "\n"},
+        mrs_compiler=mrs_compiler,
     )

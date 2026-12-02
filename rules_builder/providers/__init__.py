@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import Protocol
 
 from rules_builder.core.http import HttpClient
+from rules_builder.core.mihomo import MrsCompiler
 from rules_builder.providers import (
     ai_ip,
     apns_ip,
@@ -18,7 +20,17 @@ from rules_builder.providers import (
     telegram_ip,
 )
 
-IpProviderFunc = Callable[[HttpClient, Path], None]
+
+class IpProviderFunc(Protocol):
+    def __call__(
+        self,
+        http: HttpClient,
+        output_dir: Path,
+        *,
+        mrs_compiler: MrsCompiler | None = None,
+    ) -> None: ...
+
+
 RuleSourceProviderFunc = Callable[[HttpClient], list[str]]
 
 # Named provider jobs executed in Phase 1 (concurrently).
@@ -32,6 +44,11 @@ IP_PROVIDERS: dict[str, IpProviderFunc] = {
     "github-ip": github_ip.run,
     "sharepoint": sharepoint.run,
 }
+
+# IP providers that compile Clash/Mihomo .mrs artifacts.
+MRS_IP_PROVIDERS: frozenset[str] = frozenset(
+    {"ai-ip", "apns-ip", "cloudflare-ip", "google-ip", "lan-ip", "telegram-ip"}
+)
 
 # Dynamic in-memory rule-set sources referenced via `provider:<name>` in sites.toml.
 RULE_SOURCE_PROVIDERS: dict[str, RuleSourceProviderFunc] = {

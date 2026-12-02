@@ -8,6 +8,7 @@ from typing import Any
 
 from rules_builder.core.http import HttpClient
 from rules_builder.core.ip import IPNetwork, collapse_networks, subtract_networks
+from rules_builder.core.mihomo import MrsCompiler
 from rules_builder.emitters.ip import write_standard_ip_bundle
 
 # 按 Google 官方文档方法，从 goog.json 减去 cloud.json 可得到 Google APIs 与自有服务的 IP 段。
@@ -87,7 +88,12 @@ def google_service_networks(http: HttpClient) -> list[IPNetwork]:
     return [*service_v4, *service_v6]
 
 
-def run(http: HttpClient, output_dir: Path) -> None:
+def run(
+    http: HttpClient,
+    output_dir: Path,
+    *,
+    mrs_compiler: MrsCompiler | None = None,
+) -> None:
     google_ips = google_service_networks(http)
     write_standard_ip_bundle(
         output_dir,
@@ -95,4 +101,5 @@ def run(http: HttpClient, output_dir: Path) -> None:
         google_ips,
         group="google",
         asns=GOOGLE_SERVICE_ASNS,
+        mrs_compiler=mrs_compiler,
     )

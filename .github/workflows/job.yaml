@@ -20,7 +20,7 @@ concurrency:
 
 env:
   TZ: Asia/Shanghai
-  ENV_BRANCHS: "list,smartdns,surge,routeros,sing-box,clash,releases"
+  ENV_BRANCHS: "list,smartdns,surge,routeros,clash,releases"
 
 jobs:
   test:

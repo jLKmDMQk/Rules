@@ -9,11 +9,26 @@ from pathlib import Path
 from typing import Any
 
 VALID_SITE_OUTPUT_KEYS = frozenset(
-    {"surge_domain", "surge_ruleset", "list", "sing_box", "clash"}
+    {
+        "surge_domain",
+        "surge_ruleset",
+        "list",
+        "clash_domain",
+        "clash_domain_mrs",
+        "clash_ruleset",
+    }
 )
 VALID_IP_LIST_FORMATS = frozenset({"plain", "surge_csv"})
 VALID_IP_LIST_OUTPUT_KEYS = frozenset(
-    {"list", "surge_raw", "smartdns", "sing_box", "routeros"}
+    {
+        "list",
+        "surge_raw",
+        "smartdns",
+        "clash_ipcidr",
+        "clash_ipcidr_mrs",
+        "clash_ruleset",
+        "routeros",
+    }
 )
 BASE_SOURCE_PREFIXES = (
     "http://",

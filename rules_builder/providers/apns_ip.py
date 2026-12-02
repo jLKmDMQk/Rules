@@ -9,6 +9,7 @@ from pathlib import Path
 
 from rules_builder.core.http import HttpClient
 from rules_builder.core.ip import IPNetwork, collapse_networks
+from rules_builder.core.mihomo import MrsCompiler
 from rules_builder.emitters.ip import write_standard_ip_bundle
 
 # Apple 官方 APNs 网络要求文档（公布 APNs 专用 IPv4/IPv6 网段）
@@ -155,6 +156,17 @@ def collect_apns_networks(
     return all_v4, all_v6
 
 
-def run(http: HttpClient, output_dir: Path) -> None:
+def run(
+    http: HttpClient,
+    output_dir: Path,
+    *,
+    mrs_compiler: MrsCompiler | None = None,
+) -> None:
     v4_nets, v6_nets = collect_apns_networks(http)
-    write_standard_ip_bundle(output_dir, "apns-ip", [*v4_nets, *v6_nets], group="apns")
+    write_standard_ip_bundle(
+        output_dir,
+        "apns-ip",
+        [*v4_nets, *v6_nets],
+        group="apns",
+        mrs_compiler=mrs_compiler,
+    )

@@ -62,6 +62,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Skip cloning upstream dependency repositories (use existing local copies)",
     )
+    p_build.add_argument(
+        "--mihomo-bin",
+        type=Path,
+        default=None,
+        help="Optional path to mihomo binary for compiling .mrs rulesets (auto-downloaded if absent)",
+    )
 
     subparsers.add_parser("list", help="List all available build targets")
     subparsers.add_parser("validate", help="Validate TOML configs and local file references")
@@ -111,6 +117,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             root_dir=root_dir,
             output_dir=output_dir,
             max_workers=args.workers,
+            mihomo_bin=args.mihomo_bin,
         )
         pipeline.run(
             args.targets or None,

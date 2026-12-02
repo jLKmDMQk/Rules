@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 from rules_builder.core.http import HttpClient
+from rules_builder.core.mihomo import MrsCompiler
 from rules_builder.emitters import write_artifact
 from rules_builder.emitters.ip import render_routeros_address_list
 
@@ -14,7 +15,13 @@ GITHUB_META_URL = "https://api.github.com/meta"
 GITHUB_META_FIELDS = ("web", "api", "git", "hooks")
 
 
-def run(http: HttpClient, output_dir: Path) -> None:
+def run(
+    http: HttpClient,
+    output_dir: Path,
+    *,
+    mrs_compiler: MrsCompiler | None = None,
+) -> None:
+    del mrs_compiler
     headers = {"Accept": "application/vnd.github+json"}
     github_token = os.environ.get("GITHUB_TOKEN")
     if github_token:

@@ -1,4 +1,4 @@
-"""Domain and Surge ruleset format emitters."""
+"""Domain and ruleset format emitters (Surge, Clash/Mihomo, plain list)."""
 
 from __future__ import annotations
 
@@ -31,25 +31,26 @@ def render_surge_ruleset(rules: Sequence[SurgeRule]) -> str:
     return "".join(f"{rule.format()}\n" for rule in rules)
 
 
-def render_sing_box_domain(
-    domains: Sequence[str], suffixes: Sequence[str]
-) -> str:
-    """Render sing-box v1 JSON rule-set with domain and domain_suffix entries."""
-    payload = {
-        "version": 1,
-        "rules": [
-            {"domain": list(domains)},
-            {"domain_suffix": list(suffixes)},
-        ],
-    }
-    return json.dumps(payload, indent=2) + "\n"
-
-
 def render_clash_domain(
     domains: Sequence[str], suffixes: Sequence[str]
 ) -> str:
-    """Render Clash domain rule-provider YAML."""
-    lines = ["payload:\n"]
+    """Render Clash/Mihomo domain rule-provider YAML (`behavior: domain`)."""
+    lines = [
+        "# rule-provider 使用 behavior: domain\n",
+        "payload:\n",
+    ]
     lines.extend(f'  - "{d}"\n' for d in domains)
     lines.extend(f'  - "+.{s}"\n' for s in suffixes)
+    return "".join(lines)
+
+
+def render_clash_ruleset(rules: Sequence[SurgeRule]) -> str:
+    """Render Clash/Mihomo classical rule-provider YAML (`behavior: classical`)."""
+    lines = [
+        "# rule-provider 使用 behavior: classical\n",
+        "payload:\n",
+    ]
+    lines.extend(
+        f"  - {json.dumps(rule.format(), ensure_ascii=False)}\n" for rule in rules
+    )
     return "".join(lines)

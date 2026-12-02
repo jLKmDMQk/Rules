@@ -11,6 +11,7 @@ from typing import TypeVar
 
 from rules_builder.core.http import HttpClient
 from rules_builder.core.ip import collapse_networks
+from rules_builder.core.mihomo import MrsCompiler
 from rules_builder.emitters.ip import write_standard_ip_bundle
 
 # IANA 官方 Special-Purpose Address Registries（权威数据源）
@@ -178,6 +179,17 @@ def collect_lan_networks(
     return v4_collapsed, v6_collapsed
 
 
-def run(http: HttpClient, output_dir: Path) -> None:
+def run(
+    http: HttpClient,
+    output_dir: Path,
+    *,
+    mrs_compiler: MrsCompiler | None = None,
+) -> None:
     v4_nets, v6_nets = collect_lan_networks(http)
-    write_standard_ip_bundle(output_dir, "lan-ip", [*v4_nets, *v6_nets], group="lan")
+    write_standard_ip_bundle(
+        output_dir,
+        "lan-ip",
+        [*v4_nets, *v6_nets],
+        group="lan",
+        mrs_compiler=mrs_compiler,
+    )

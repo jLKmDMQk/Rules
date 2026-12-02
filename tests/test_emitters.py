@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import ipaddress
-import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,12 +10,13 @@ from pathlib import Path
 from rules_builder.core.surge_ruleset import SurgeRule
 from rules_builder.emitters.domain import (
     render_clash_domain,
+    render_clash_ruleset,
     render_common_domain_list,
-    render_sing_box_domain,
     render_surge_domain_set,
     render_surge_ruleset,
 )
 from rules_builder.emitters.ip import (
+    render_clash_ipcidr,
     render_routeros_address_list,
     render_smartdns_whitelist,
     write_standard_ip_bundle,
@@ -38,32 +38,48 @@ class TestEmitters(unittest.TestCase):
         )
         self.assertEqual(
             render_clash_domain(domains, suffixes),
-            'payload:\n  - "exact.example.com"\n  - "+.example.org"\n',
+            '# rule-provider 使用 behavior: domain\n'
+            'payload:\n'
+            '  - "exact.example.com"\n'
+            '  - "+.example.org"\n',
         )
-        sb = json.loads(render_sing_box_domain(domains, suffixes))
         self.assertEqual(
-            sb,
-            {
-                "version": 1,
-                "rules": [
-                    {"domain": ["exact.example.com"]},
-                    {"domain_suffix": ["example.org"]},
-                ],
-            },
+            render_clash_ruleset([SurgeRule("DOMAIN", "a.com"), SurgeRule("IP-ASN", "13335")]),
+            '# rule-provider 使用 behavior: classical\n'
+            'payload:\n'
+            '  - "DOMAIN,a.com"\n'
+            '  - "IP-ASN,13335"\n',
         )
         self.assertEqual(
             render_surge_ruleset([SurgeRule("DOMAIN", "a.com"), SurgeRule("IP-ASN", "13335")]),
             "DOMAIN,a.com\nIP-ASN,13335\n",
         )
+        self.assertEqual(
+            render_clash_ipcidr(["1.1.1.0/24", "2606:4700::/32"]),
+            '# rule-provider 使用 behavior: ipcidr\n'
+            'payload:\n'
+            '  - "1.1.1.0/24"\n'
+            '  - "2606:4700::/32"\n',
+        )
 
     def test_ip_bundle_and_routeros_variants(self) -> None:
+        def fake_mrs(behavior: str, yaml_text: str) -> bytes:
+            return f"MRS:{behavior}:{len(yaml_text)}".encode()
+
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             nets = [
                 ipaddress.IPv6Network("2606:4700::/32"),
                 ipaddress.IPv4Network("1.1.1.0/24"),
             ]
-            count = write_standard_ip_bundle(out, "demo-ip", nets, group="demo", asns=(13335,))
+            count = write_standard_ip_bundle(
+                out,
+                "demo-ip",
+                nets,
+                group="demo",
+                asns=(13335,),
+                mrs_compiler=fake_mrs,
+            )
             self.assertEqual(count, 2)
             self.assertEqual(
                 (out / "list/demo-ip.list").read_text(encoding="utf-8"),
@@ -81,6 +97,35 @@ class TestEmitters(unittest.TestCase):
                 (out / "releases/surge/demo/demo-ip-ruleset.list").read_text(encoding="utf-8"),
                 (out / "surge/demo-ip-ruleset.list").read_text(encoding="utf-8"),
             )
+            self.assertEqual(
+                (out / "clash/demo-ip.yaml").read_text(encoding="utf-8"),
+                '# rule-provider 使用 behavior: ipcidr\n'
+                'payload:\n'
+                '  - "1.1.1.0/24"\n'
+                '  - "2606:4700::/32"\n',
+            )
+            self.assertEqual(
+                (out / "releases/clash/demo/demo-ip.yaml").read_text(encoding="utf-8"),
+                (out / "clash/demo-ip.yaml").read_text(encoding="utf-8"),
+            )
+            self.assertEqual(
+                (out / "clash/demo-ip-ruleset.yaml").read_text(encoding="utf-8"),
+                '# rule-provider 使用 behavior: classical\n'
+                'payload:\n'
+                '  - "IP-CIDR,1.1.1.0/24"\n'
+                '  - "IP-CIDR6,2606:4700::/32"\n'
+                '  - "IP-ASN,13335"\n',
+            )
+            self.assertEqual(
+                (out / "releases/clash/demo/demo-ip-ruleset.yaml").read_text(encoding="utf-8"),
+                (out / "clash/demo-ip-ruleset.yaml").read_text(encoding="utf-8"),
+            )
+            self.assertTrue((out / "clash/demo-ip.mrs").read_bytes().startswith(b"MRS:ipcidr:"))
+            self.assertEqual(
+                (out / "releases/clash/demo/demo-ip.mrs").read_bytes(),
+                (out / "clash/demo-ip.mrs").read_bytes(),
+            )
+            self.assertFalse((out / "sing-box").exists())
             self.assertIn(
                 'add address="1.1.1.0/24" disabled=no list=demo-ip-list',
                 (out / "routeros/demo-ip-list.rsc").read_text(encoding="utf-8"),

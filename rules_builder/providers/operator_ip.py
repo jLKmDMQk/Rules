@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import ipaddress
 from pathlib import Path
 
 from rules_builder.config import IpListConfig
 from rules_builder.core.http import HttpClient
-from rules_builder.emitters import write_artifact
+from rules_builder.core.mihomo import MrsCompiler
+from rules_builder.emitters import write_artifact, write_binary_artifact
 from rules_builder.emitters.ip import (
+    render_clash_classical,
+    render_clash_ipcidr,
     render_routeros_address_list,
-    render_sing_box_ip,
     render_smartdns_whitelist,
 )
 
@@ -32,22 +35,52 @@ def parse_cidrs(raw_text: str, fmt: str) -> list[str]:
     return cidrs
 
 
-def build_ip_list(config: IpListConfig, http: HttpClient, output_dir: Path) -> None:
+def _cidrs_to_classical_rules(cidrs: list[str]) -> list[str]:
+    rules: list[str] = []
+    for cidr in cidrs:
+        net = ipaddress.ip_network(cidr, strict=False)
+        rule_type = "IP-CIDR" if net.version == 4 else "IP-CIDR6"
+        rules.append(f"{rule_type},{net}")
+    return rules
+
+
+def build_ip_list(
+    config: IpListConfig,
+    http: HttpClient,
+    output_dir: Path,
+    *,
+    mrs_compiler: MrsCompiler | None = None,
+) -> None:
     """Fetch a remote IP list and write all configured output formats."""
     raw_text = http.fetch_text(config.url)
     cidrs = parse_cidrs(raw_text, config.format)
     if not cidrs:
         raise ValueError(f"IP 列表 {config.name} 解析结果为空：{config.url}")
 
+    clash_ipcidr_yaml: str | None = None
     for fmt_key, rel_path in config.outputs.items():
         if fmt_key == "list":
             content = "\n".join(cidrs) + "\n"
+            write_artifact(output_dir, rel_path, content, group=config.group)
         elif fmt_key == "surge_raw":
-            content = raw_text
+            write_artifact(output_dir, rel_path, raw_text, group=config.group)
         elif fmt_key == "smartdns":
             content = render_smartdns_whitelist(cidrs)
-        elif fmt_key == "sing_box":
-            content = render_sing_box_ip(cidrs)
+            write_artifact(output_dir, rel_path, content, group=config.group)
+        elif fmt_key == "clash_ipcidr":
+            if clash_ipcidr_yaml is None:
+                clash_ipcidr_yaml = render_clash_ipcidr(cidrs)
+            write_artifact(output_dir, rel_path, clash_ipcidr_yaml, group=config.group)
+        elif fmt_key == "clash_ipcidr_mrs":
+            if mrs_compiler is None:
+                raise RuntimeError(f"IP 列表 {config.name} 需要编译 .mrs 但未提供 mrs_compiler")
+            if clash_ipcidr_yaml is None:
+                clash_ipcidr_yaml = render_clash_ipcidr(cidrs)
+            mrs_bytes = mrs_compiler("ipcidr", clash_ipcidr_yaml)
+            write_binary_artifact(output_dir, rel_path, mrs_bytes, group=config.group)
+        elif fmt_key == "clash_ruleset":
+            content = render_clash_classical(_cidrs_to_classical_rules(cidrs))
+            write_artifact(output_dir, rel_path, content, group=config.group)
         elif fmt_key == "routeros":
             content = render_routeros_address_list(
                 config.address_list,
@@ -55,9 +88,9 @@ def build_ip_list(config: IpListConfig, http: HttpClient, output_dir: Path) -> N
                 include_ipv6=False,
                 quote_address=False,
             )
+            write_artifact(output_dir, rel_path, content, group=config.group)
         else:
             raise ValueError(f"未知 IP 列表输出类型：{fmt_key}")
-        write_artifact(output_dir, rel_path, content, group=config.group)
 
     print(
         f"{config.name}：生成 {len(cidrs)} 条 CIDR，{len(config.outputs)} 个文件",

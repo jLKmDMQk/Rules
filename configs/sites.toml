@@ -141,8 +141,9 @@ excluded_domains = [
 surge_domain = "surge/china-site-domain.list"
 surge_ruleset = "surge/china-site-ruleset.list"
 list = "list/china-site.list"
-sing_box = "sing-box/china-site.json"
-clash = "clash/china-site.yaml"
+clash_domain = "clash/china-site-domain.yaml"
+clash_domain_mrs = "clash/china-site-domain.mrs"
+clash_ruleset = "clash/china-site-ruleset.yaml"
 
 [sites.china-max]
 group = "hybrid"
@@ -177,8 +178,9 @@ allowed_cctlds = ["cn"]  # Loyalsoldier direct.txt 显式包含 .cn 顶级域
 surge_domain = "surge/china-max-site-domain.list"
 surge_ruleset = "surge/china-max-site-ruleset.list"
 list = "list/china-max-site.list"
-sing_box = "sing-box/china-max-site.json"
-clash = "clash/china-max-site.yaml"
+clash_domain = "clash/china-max-site-domain.yaml"
+clash_domain_mrs = "clash/china-max-site-domain.mrs"
+clash_ruleset = "clash/china-max-site-ruleset.yaml"
 
 [sites.overseas]
 group = "hybrid"
@@ -237,8 +239,9 @@ excluded_geosite = ["apple@all"]
 surge_domain = "surge/overseas-site-domain.list"
 surge_ruleset = "surge/overseas-site-ruleset.list"
 list = "list/overseas-site.list"
-sing_box = "sing-box/overseas-site.json"
-clash = "clash/overseas-site.yaml"
+clash_domain = "clash/overseas-site-domain.yaml"
+clash_domain_mrs = "clash/overseas-site-domain.mrs"
+clash_ruleset = "clash/overseas-site-ruleset.yaml"
 
 [sites.360]
 group = "qihoo"
@@ -253,6 +256,9 @@ geosite = ["qihoo360"]
 surge_domain = "surge/qihoo-domain.list"
 surge_ruleset = "surge/qihoo-ruleset.list"
 list = "list/qihoo-site.list"
+clash_domain = "clash/qihoo-domain.yaml"
+clash_domain_mrs = "clash/qihoo-domain.mrs"
+clash_ruleset = "clash/qihoo-ruleset.yaml"
 
 [sites.ai]
 group = "hybrid"
@@ -275,8 +281,9 @@ geosite = [
 surge_domain = "surge/ai-domain.list"
 surge_ruleset = "surge/ai-ruleset.list"
 list = "list/ai-site.list"
-sing_box = "sing-box/ai-site.json"
-clash = "clash/ai-site.yaml"
+clash_domain = "clash/ai-domain.yaml"
+clash_domain_mrs = "clash/ai-domain.mrs"
+clash_ruleset = "clash/ai-ruleset.yaml"
 
 [sites.alibaba]
 group = "alibaba"
@@ -290,7 +297,9 @@ geosite = ["alibaba"]
 surge_domain = "surge/alibaba-domain.list"
 surge_ruleset = "surge/alibaba-ruleset.list"
 list = "list/ali-site.list"
-clash = "clash/alibaba-domain.yaml"
+clash_domain = "clash/alibaba-domain.yaml"
+clash_domain_mrs = "clash/alibaba-domain.mrs"
+clash_ruleset = "clash/alibaba-ruleset.yaml"
 
 [sites.always-real-ip]
 group = "hybrid"
@@ -302,7 +311,9 @@ geosite = [
 ]
 
 [sites.always-real-ip.outputs]
-sing_box = "sing-box/always-real-ip.json"
+clash_domain = "clash/always-real-ip-domain.yaml"
+clash_domain_mrs = "clash/always-real-ip-domain.mrs"
+clash_ruleset = "clash/always-real-ip-ruleset.yaml"
 
 [sites.anthropic]
 group = "anthropic"
@@ -319,8 +330,9 @@ geosite = ["anthropic@all"]
 surge_domain = "surge/anthropic-domain.list"
 surge_ruleset = "surge/anthropic-ruleset.list"
 list = "list/anthropic-site.list"
-sing_box = "sing-box/anthropic-site.json"
-clash = "clash/anthropic-site.yaml"
+clash_domain = "clash/anthropic-domain.yaml"
+clash_domain_mrs = "clash/anthropic-domain.mrs"
+clash_ruleset = "clash/anthropic-ruleset.yaml"
 
 [sites.apns]
 group = "apns"
@@ -334,8 +346,9 @@ rule_sets = [
 surge_domain = "surge/apns-domain.list"
 surge_ruleset = "surge/apns-ruleset.list"
 list = "list/apns-site.list"
-sing_box = "sing-box/apns-site.json"
-clash = "clash/apns-site.yaml"
+clash_domain = "clash/apns-domain.yaml"
+clash_domain_mrs = "clash/apns-domain.mrs"
+clash_ruleset = "clash/apns-ruleset.yaml"
 
 [sites.apple]
 group = "apple"
@@ -361,6 +374,9 @@ geosite = ["apple"]
 surge_domain = "surge/apple-domain.list"
 surge_ruleset = "surge/apple-ruleset.list"
 list = "list/apple.list"
+clash_domain = "clash/apple-domain.yaml"
+clash_domain_mrs = "clash/apple-domain.mrs"
+clash_ruleset = "clash/apple-ruleset.yaml"
 
 [sites.baidu]
 group = "baidu"
@@ -374,6 +390,9 @@ geosite = ["baidu"]
 surge_domain = "surge/baidu-domain.list"
 surge_ruleset = "surge/baidu-ruleset.list"
 list = "list/baidu-site.list"
+clash_domain = "clash/baidu-domain.yaml"
+clash_domain_mrs = "clash/baidu-domain.mrs"
+clash_ruleset = "clash/baidu-ruleset.yaml"
 
 [sites.bilibili]
 group = "bilibili"
@@ -383,6 +402,9 @@ geosite = ["bilibili"]
 surge_domain = "surge/bilibili-domain.list"
 surge_ruleset = "surge/bilibili-ruleset.list"
 list = "list/bilibili-site.list"
+clash_domain = "clash/bilibili-domain.yaml"
+clash_domain_mrs = "clash/bilibili-domain.mrs"
+clash_ruleset = "clash/bilibili-ruleset.yaml"
 
 [sites.bytedance]
 group = "bytedance"
@@ -417,6 +439,9 @@ excluded_domains = [
 surge_domain = "surge/bytedance-domain.list"
 surge_ruleset = "surge/bytedance-ruleset.list"
 list = "list/bytedance-site.list"
+clash_domain = "clash/bytedance-domain.yaml"
+clash_domain_mrs = "clash/bytedance-domain.mrs"
+clash_ruleset = "clash/bytedance-ruleset.yaml"
 
 [sites.cloudflare]
 group = "cloudflare"
@@ -434,8 +459,9 @@ geosite = ["cloudflare@all"]
 surge_domain = "surge/cloudflare-domain.list"
 surge_ruleset = "surge/cloudflare-ruleset.list"
 list = "list/cloudflare-site.list"
-sing_box = "sing-box/cloudflare-site.json"
-clash = "clash/cloudflare-site.yaml"
+clash_domain = "clash/cloudflare-domain.yaml"
+clash_domain_mrs = "clash/cloudflare-domain.mrs"
+clash_ruleset = "clash/cloudflare-ruleset.yaml"
 
 [sites.cryptocurrency]
 group = "hybrid"
@@ -462,6 +488,9 @@ geosite = ["category-cryptocurrency@all"]
 surge_domain = "surge/cryptocurrency-domain.list"
 surge_ruleset = "surge/cryptocurrency-ruleset.list"
 list = "list/cryptocurrency-site.list"
+clash_domain = "clash/cryptocurrency-domain.yaml"
+clash_domain_mrs = "clash/cryptocurrency-domain.mrs"
+clash_ruleset = "clash/cryptocurrency-ruleset.yaml"
 
 [sites.google]
 group = "google"
@@ -506,8 +535,9 @@ excluded_domains = ["and", "goo"]  # LM-Firefly/PROXY/Google.list 误收录非 G
 surge_domain = "surge/google-domain.list"
 surge_ruleset = "surge/google-ruleset.list"
 list = "list/google-site.list"
-sing_box = "sing-box/google-site.json"
-clash = "clash/google-site.yaml"
+clash_domain = "clash/google-domain.yaml"
+clash_domain_mrs = "clash/google-domain.mrs"
+clash_ruleset = "clash/google-ruleset.yaml"
 
 [sites.lan]
 group = "lan"
@@ -522,8 +552,9 @@ rule_sets = [
 surge_domain = "surge/lan-domain.list"
 surge_ruleset = "surge/lan-ruleset.list"
 list = "list/lan-site.list"
-sing_box = "sing-box/lan-site.json"
-clash = "clash/lan-site.yaml"
+clash_domain = "clash/lan-domain.yaml"
+clash_domain_mrs = "clash/lan-domain.mrs"
+clash_ruleset = "clash/lan-ruleset.yaml"
 
 [sites.openai]
 group = "openai"
@@ -538,8 +569,9 @@ geosite = ["openai@all"]
 surge_domain = "surge/openai-domain.list"
 surge_ruleset = "surge/openai-ruleset.list"
 list = "list/openai-site.list"
-sing_box = "sing-box/openai-site.json"
-clash = "clash/openai-site.yaml"
+clash_domain = "clash/openai-domain.yaml"
+clash_domain_mrs = "clash/openai-domain.mrs"
+clash_ruleset = "clash/openai-ruleset.yaml"
 
 [sites.porn]
 group = "hybrid"
@@ -553,6 +585,9 @@ geosite = ["category-porn"]
 surge_domain = "surge/porn-site-domain.list"
 surge_ruleset = "surge/porn-site-ruleset.list"
 list = "list/porn-site.list"
+clash_domain = "clash/porn-site-domain.yaml"
+clash_domain_mrs = "clash/porn-site-domain.mrs"
+clash_ruleset = "clash/porn-site-ruleset.yaml"
 
 [sites.speedtest]
 group = "speedtest"
@@ -566,6 +601,9 @@ geosite = ["speedtest"]
 surge_domain = "surge/speedtest-domain.list"
 surge_ruleset = "surge/speedtest-ruleset.list"
 list = "list/speedtest-site.list"
+clash_domain = "clash/speedtest-domain.yaml"
+clash_domain_mrs = "clash/speedtest-domain.mrs"
+clash_ruleset = "clash/speedtest-ruleset.yaml"
 
 [sites.telegram]
 group = "telegram"
@@ -580,8 +618,9 @@ geosite = ["telegram@all"]
 surge_domain = "surge/telegram-domain.list"
 surge_ruleset = "surge/telegram-ruleset.list"
 list = "list/telegram-site.list"
-sing_box = "sing-box/telegram-site.json"
-clash = "clash/telegram-site.yaml"
+clash_domain = "clash/telegram-domain.yaml"
+clash_domain_mrs = "clash/telegram-domain.mrs"
+clash_ruleset = "clash/telegram-ruleset.yaml"
 
 [sites.tencent]
 group = "tencent"
@@ -595,7 +634,9 @@ geosite = ["tencent"]
 surge_domain = "surge/tencent-domain.list"
 surge_ruleset = "surge/tencent-ruleset.list"
 list = "list/tencent-site.list"
-clash = "clash/tencent-domain.yaml"
+clash_domain = "clash/tencent-domain.yaml"
+clash_domain_mrs = "clash/tencent-domain.mrs"
+clash_ruleset = "clash/tencent-ruleset.yaml"
 
 [sites.whatsapp]
 group = "whatsapp"
@@ -606,5 +647,6 @@ geosite = ["whatsapp@all"]
 surge_domain = "surge/whatsapp-domain.list"
 surge_ruleset = "surge/whatsapp-ruleset.list"
 list = "list/whatsapp-site.list"
-sing_box = "sing-box/whatsapp-site.json"
-clash = "clash/whatsapp-site.yaml"
+clash_domain = "clash/whatsapp-domain.yaml"
+clash_domain_mrs = "clash/whatsapp-domain.mrs"
+clash_ruleset = "clash/whatsapp-ruleset.yaml"

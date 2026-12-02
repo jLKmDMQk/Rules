@@ -7,7 +7,8 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 
 from rules_builder.core.ip import IPNetwork, sort_networks
-from rules_builder.emitters import write_artifact
+from rules_builder.core.mihomo import MrsCompiler
+from rules_builder.emitters import write_artifact, write_binary_artifact
 
 
 def render_routeros_address_list(
@@ -37,22 +38,26 @@ def render_routeros_address_list(
     return "\n".join(lines) + "\n"
 
 
-def render_sing_box_ip(cidrs: Sequence[str]) -> str:
-    """Render sing-box v1 JSON rule-set for ip_cidr."""
-    return json.dumps({"version": 1, "rules": [{"ip_cidr": list(cidrs)}]}, indent=2) + "\n"
-
-
 def render_smartdns_whitelist(cidrs: Sequence[str]) -> str:
     """Render SmartDNS whitelist-ip.conf."""
     return "".join(f"whitelist-ip {cidr}\n" for cidr in cidrs)
 
 
+def render_clash_ipcidr(cidrs: Sequence[str]) -> str:
+    """Render Clash/Mihomo ipcidr rule-provider YAML (`behavior: ipcidr`)."""
+    return (
+        "# rule-provider 使用 behavior: ipcidr\n"
+        "payload:\n"
+        + "".join(f'  - "{cidr}"\n' for cidr in cidrs)
+    )
+
+
 def render_clash_classical(rules: Sequence[str]) -> str:
-    """Render Clash classical rule-provider YAML."""
+    """Render Clash/Mihomo classical rule-provider YAML (`behavior: classical`)."""
     return (
         "# rule-provider 使用 behavior: classical\n"
         "payload:\n"
-        + "".join(f'  - "{rule}"\n' for rule in rules)
+        + "".join(f"  - {json.dumps(rule, ensure_ascii=False)}\n" for rule in rules)
     )
 
 
@@ -64,8 +69,9 @@ def write_standard_ip_bundle(
     group: str,
     asns: Sequence[int] = (),
     extra_outputs: dict[str, str] | None = None,
+    mrs_compiler: MrsCompiler | None = None,
 ) -> int:
-    """Write the standard 5-format IP bundle (list, surge, clash, sing-box, routeros).
+    """Write the standard IP bundle (list, surge, clash ipcidr/mrs/ruleset, routeros).
 
     Each output is mirrored to `releases/<format>/<group>/<filename>`.
     Returns the number of CIDR entries written.
@@ -82,12 +88,13 @@ def write_standard_ip_bundle(
     for asn in sorted(set(asns)):
         rules.append(f"IP-ASN,{asn}")
 
+    clash_ipcidr_yaml = render_clash_ipcidr(cidrs)
     address_list = f"{name}-list"
     outputs: dict[str, str] = {
         f"list/{name}.list": "\n".join(cidrs) + "\n",
         f"surge/{name}-ruleset.list": "\n".join(rules) + "\n",
-        f"clash/{name}.yaml": render_clash_classical(rules),
-        f"sing-box/{name}.json": render_sing_box_ip(cidrs),
+        f"clash/{name}.yaml": clash_ipcidr_yaml,
+        f"clash/{name}-ruleset.yaml": render_clash_classical(rules),
         f"routeros/{address_list}.rsc": render_routeros_address_list(
             address_list,
             v4_cidrs,
@@ -102,6 +109,12 @@ def write_standard_ip_bundle(
     for rel_path, content in outputs.items():
         write_artifact(output_dir, rel_path, content, group=group)
 
+    total_files = len(outputs)
+    if mrs_compiler is not None:
+        mrs_bytes = mrs_compiler("ipcidr", clash_ipcidr_yaml)
+        write_binary_artifact(output_dir, f"clash/{name}.mrs", mrs_bytes, group=group)
+        total_files += 1
+
     asn_note = f"，{len(set(asns))} 条 ASN" if asns else ""
-    print(f"{name}：生成 {len(cidrs)} 条 CIDR{asn_note}，{len(outputs)} 个文件", flush=True)
+    print(f"{name}：生成 {len(cidrs)} 条 CIDR{asn_note}，{total_files} 个文件", flush=True)
     return len(cidrs)
