@@ -1,0 +1,12 @@
+# OpenAI 补充规则
+# 仅收录 domain-list-community (openai) 中尚未覆盖的 OpenAI 自有域名与专属租户域名
+
+# OpenAI / ChatGPT 自有域名
+DOMAIN-SUFFIX,chatgpt.app
+DOMAIN-SUFFIX,gpt.com
+DOMAIN-SUFFIX,openai.fm
+DOMAIN-SUFFIX,openaimerge.com
+
+# OpenAI 专属第三方租户域名
+DOMAIN,o207216.ingest.sentry.io
+DOMAIN,openai-api.arkoselabs.com
