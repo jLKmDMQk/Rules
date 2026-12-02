@@ -1,0 +1,18 @@
+# Upstream Git repositories cloned shallowly before building rulesets.
+# Any repo key defined here can be referenced in configs/sites.toml as `<repo_name>:<relative_path>`.
+
+[repos.domain-list-community]
+url = "https://github.com/v2fly/domain-list-community.git"
+path = "dependence/domain-list-community"
+
+[repos.ios_rule_script]
+url = "https://github.com/blackmatrix7/ios_rule_script.git"
+path = "dependence/ios_rule_script"
+
+[repos.acl4ssr]
+url = "https://github.com/ACL4SSR/ACL4SSR.git"
+path = "dependence/ACL4SSR"
+
+[repos.lm_firefly]
+url = "https://github.com/LM-Firefly/Rules.git"
+path = "dependence/LM-Firefly-Rules"

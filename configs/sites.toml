@@ -1,0 +1,610 @@
+# Declarative site ruleset definitions.
+#
+# Each site specifies a `group` used to organize the `releases` branch as:
+#   releases/<format>/<group>/<filename>
+# Single-vendor/service rules use their owner folder (e.g. alibaba, tencent, google),
+# while multi-vendor aggregated rules use `hybrid`.
+#
+# Source prefixes:
+#   local:<path>            - file relative to repository root (e.g. Rules/google.list)
+#   generated:<path>        - file produced by an earlier pipeline stage under output dir
+#   acl4ssr:<path>          - file inside dependence/ACL4SSR (ACL4SSR/ACL4SSR)
+#   lm_firefly:<path>       - file inside dependence/LM-Firefly-Rules (LM-Firefly/Rules)
+#   ios_rule_script:<path>  - file inside dependence/ios_rule_script (only for rules without external upstreams)
+#   provider:<name>         - dynamic in-memory rule source (e.g. iana-lan-zones)
+#   http(s)://<url>         - remote URL (supports Surge, Quantumult X, Clash classical/domain/ipcidr YAML)
+
+[sites.china]
+group = "hybrid"
+rule_sets = [
+    "local:Rules/china-sites.list",
+
+    # ios_rule_script 中未标注外部数据源的规则暂保留
+    "ios_rule_script:rule/Surge/XiaoHongShu/XiaoHongShu.list",
+    "ios_rule_script:rule/Surge/Zhihu/Zhihu.list",
+
+    # ACL4SSR 原始上游
+    "acl4ssr:Clash/Ruleset/360.list",
+    "acl4ssr:Clash/Ruleset/4399.list",
+    "acl4ssr:Clash/Ruleset/Alibaba.list",
+    "acl4ssr:Clash/Ruleset/Baidu.list",
+    "acl4ssr:Clash/Ruleset/Bilibili.list",
+    "acl4ssr:Clash/Ruleset/ByteDance.list",
+    "acl4ssr:Clash/Ruleset/DiDi.list",
+    "acl4ssr:Clash/Ruleset/Douyu.list",
+    "acl4ssr:Clash/Ruleset/HuaWei.list",
+    "acl4ssr:Clash/Ruleset/Iqiyi.list",
+    "acl4ssr:Clash/Ruleset/Kingsoft.list",
+    "acl4ssr:Clash/Ruleset/Kuaishou.list",
+    "acl4ssr:Clash/Ruleset/MI.list",
+    "acl4ssr:Clash/Ruleset/NetEase.list",
+    "acl4ssr:Clash/Ruleset/PDD.list",
+    "acl4ssr:Clash/Ruleset/PPTVPPLive.list",
+    "acl4ssr:Clash/Ruleset/Sina.list",
+    "acl4ssr:Clash/Ruleset/Tencent.list",
+    "acl4ssr:Clash/Ruleset/Xunlei.list",
+    "acl4ssr:Clash/Ruleset/Youku.list",
+
+    # LM-Firefly 原始上游
+    "lm_firefly:Domestic-Services/115.list",
+    "lm_firefly:Domestic-Services/12306.list",
+    "lm_firefly:Domestic-Services/17173.list",
+    "lm_firefly:Domestic-Services/178.list",
+    "lm_firefly:Domestic-Services/360.list",
+    "lm_firefly:Domestic-Services/36kr.list",
+    "lm_firefly:Domestic-Services/4399.list",
+    "lm_firefly:Domestic-Services/ABC.list",
+    "lm_firefly:Domestic-Services/AcFun.list",
+    "lm_firefly:Domestic-Services/Alibaba.list",
+    "lm_firefly:Domestic-Services/Anjuke.list",
+    "lm_firefly:Domestic-Services/BOC.list",
+    "lm_firefly:Domestic-Services/BOCOM.list",
+    "lm_firefly:Domestic-Services/BaiDu.list",
+    "lm_firefly:Domestic-Services/BiliBili.list",
+    "lm_firefly:Domestic-Services/ByteDance.list",
+    "lm_firefly:Domestic-Services/CCB.list",
+    "lm_firefly:Domestic-Services/CEB.list",
+    "lm_firefly:Domestic-Services/CGB.list",
+    "lm_firefly:Domestic-Services/CMB.list",
+    "lm_firefly:Domestic-Services/CNKI.list",
+    "lm_firefly:Domestic-Services/CSDN.list",
+    "lm_firefly:Domestic-Services/ChinaMobile.list",
+    "lm_firefly:Domestic-Services/ChinaTelecom.list",
+    "lm_firefly:Domestic-Services/ChinaUnicom.list",
+    "lm_firefly:Domestic-Services/DiDi.list",
+    "lm_firefly:Domestic-Services/DouYu.list",
+    "lm_firefly:Domestic-Services/Geely.list",
+    "lm_firefly:Domestic-Services/HuaWei.list",
+    "lm_firefly:Domestic-Services/ICBC.list",
+    "lm_firefly:Domestic-Services/JingDong.list",
+    "lm_firefly:Domestic-Services/JueJin.list",
+    "lm_firefly:Domestic-Services/Kingsoft.list",
+    "lm_firefly:Domestic-Services/KuaiShou.list",
+    "lm_firefly:Domestic-Services/LanZouYun.list",
+    "lm_firefly:Domestic-Services/LeJu.list",
+    "lm_firefly:Domestic-Services/MeiTuan.list",
+    "lm_firefly:Domestic-Services/MeiZu.list",
+    "lm_firefly:Domestic-Services/Netease.list",
+    "lm_firefly:Domestic-Services/OPPO.list",
+    "lm_firefly:Domestic-Services/OnePlus.list",
+    "lm_firefly:Domestic-Services/PPTV.list",
+    "lm_firefly:Domestic-Services/PingAn.list",
+    "lm_firefly:Domestic-Services/QiNiuYun.list",
+    "lm_firefly:Domestic-Services/Qihoo360.list",
+    "lm_firefly:Domestic-Services/SF-Express.list",
+    "lm_firefly:Domestic-Services/SMZDM.list",
+    "lm_firefly:Domestic-Services/Sina.list",
+    "lm_firefly:Domestic-Services/Sohu.list",
+    "lm_firefly:Domestic-Services/TCL.list",
+    "lm_firefly:Domestic-Services/Tencent.list",
+    "lm_firefly:Domestic-Services/UC.list",
+    "lm_firefly:Domestic-Services/UCloud.list",
+    "lm_firefly:Domestic-Services/UPYun.list",
+    "lm_firefly:Domestic-Services/UnionPay.list",
+    "lm_firefly:Domestic-Services/Vivo.list",
+    "lm_firefly:Domestic-Services/Xiaomi.list",
+    "lm_firefly:Domestic-Services/XueQiu.list",
+    "lm_firefly:Domestic-Services/YiChe.list",
+    "lm_firefly:Domestic-Services/YouZan.list",
+    "lm_firefly:Domestic-Services/Youku&Tudou.list",
+    "lm_firefly:Domestic-Services/iQIYI.list",
+    "lm_firefly:Domestic-Services/ifanr.list",
+    "lm_firefly:Special/XunLei.list",
+
+    # dler-io / sve1r 原始上游
+    "https://raw.githubusercontent.com/dler-io/Rules/main/Clash/Provider/Douyin.yaml",
+    "https://raw.githubusercontent.com/sve1r/Rules-For-Quantumult-X/main/Rules/Media/Domestic/iQiyi.list",
+]
+geosite = ["geolocation-cn"]
+excluded_geosite = [
+    "tiktok@all",
+    "bytedance-ai-!cn@all",
+]
+excluded_domains = [
+    # 排除 LM-Firefly/ByteDance.list 中混入的海外 TikTok / CapCut 域名
+    "byteintlapi.com",
+    "byteoversea.com",
+    "capcut.com",
+    "capcutapi.com",
+    "capcutapi.us",
+    "capcutcdn-us.com",
+    "capcutstatic.com",
+    "ibytedtos.com",
+    "ibyteimg.com",
+    "ipstatp.com",
+    "lf16-effectcdn.byteeffecttos-g.com",
+    "lf16-pkgcdn.pitaya-clientai.com",
+    "sgpstatp.com",
+]
+
+[sites.china.outputs]
+surge_domain = "surge/china-site-domain.list"
+surge_ruleset = "surge/china-site-ruleset.list"
+list = "list/china-site.list"
+sing_box = "sing-box/china-site.json"
+clash = "clash/china-site.yaml"
+
+[sites.china-max]
+group = "hybrid"
+depends = ["china"]
+domain_lists = [
+    "generated:surge/china-site-domain.list",
+    "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/direct.txt",
+]
+geosite = ["geolocation-cn"]
+excluded_geosite = [
+    "tiktok@all",
+    "bytedance-ai-!cn@all",
+]
+excluded_domains = [
+    "byteintlapi.com",
+    "byteoversea.com",
+    "capcut.com",
+    "capcutapi.com",
+    "capcutapi.us",
+    "capcutcdn-us.com",
+    "capcutstatic.com",
+    "ibytedtos.com",
+    "ibyteimg.com",
+    "ipstatp.com",
+    "lf16-effectcdn.byteeffecttos-g.com",
+    "lf16-pkgcdn.pitaya-clientai.com",
+    "sgpstatp.com",
+]
+allowed_cctlds = ["cn"]  # Loyalsoldier direct.txt 显式包含 .cn 顶级域
+
+[sites.china-max.outputs]
+surge_domain = "surge/china-max-site-domain.list"
+surge_ruleset = "surge/china-max-site-ruleset.list"
+list = "list/china-max-site.list"
+sing_box = "sing-box/china-max-site.json"
+clash = "clash/china-max-site.yaml"
+
+[sites.overseas]
+group = "hybrid"
+rule_sets = [
+    "local:Rules/cryptocurrency.list",
+
+    # ios_rule_script 中未标注外部数据源的规则暂保留
+    "ios_rule_script:rule/Surge/BardAI/BardAI.list",
+    "ios_rule_script:rule/Surge/Claude/Claude.list",
+    "ios_rule_script:rule/Surge/Copilot/Copilot.list",
+    "ios_rule_script:rule/Surge/Cryptocurrency/Cryptocurrency.list",
+    "ios_rule_script:rule/Surge/Gemini/Gemini.list",
+
+    "acl4ssr:Clash/Ruleset/Binance.list",
+    "acl4ssr:Clash/Ruleset/Crypto.list",
+    "acl4ssr:Clash/Ruleset/OpenAi.list",
+    "acl4ssr:Clash/Ruleset/Porn.list",
+    "lm_firefly:PROXY/Porn.list",
+
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/Binance.list",
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/CBWallet.list",
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/Crypto.list",
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/Kraken.list",
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/MEXC.list",
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/TrustWallet.list",
+    "https://ruleset.skk.moe/List/non_ip/ai.conf",
+]
+domain_lists = ["https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/gfw.txt"]
+geosite = [
+    "category-ai-!cn@!cn",
+    "category-browser-!cn@!cn",
+    "category-cas@!cn",
+    "category-cryptocurrency@!cn",
+    "category-ecommerce@!cn",
+    "category-entertainment@!cn",
+    "category-ipfs@!cn",
+    "category-media@!cn",
+    "category-porn@!cn",
+    "category-scholar-!cn@!cn",
+    "category-social-media-!cn@!cn",
+
+    "cloudflare@!cn",
+    "docker@!cn",
+    "gitbook@!cn",
+    "github@!cn",
+    "gitlab@!cn",
+    "google@!cn",
+    "jetbrains-ai@!cn",
+    "jetbrains@!cn",
+    "openai@!cn",
+    "stackexchange@!cn",
+]
+excluded_geosite = ["apple@all"]
+
+[sites.overseas.outputs]
+surge_domain = "surge/overseas-site-domain.list"
+surge_ruleset = "surge/overseas-site-ruleset.list"
+list = "list/overseas-site.list"
+sing_box = "sing-box/overseas-site.json"
+clash = "clash/overseas-site.yaml"
+
+[sites.360]
+group = "qihoo"
+rule_sets = [
+    "acl4ssr:Clash/Ruleset/360.list",
+    "lm_firefly:Domestic-Services/360.list",
+    "lm_firefly:Domestic-Services/Qihoo360.list",
+]
+geosite = ["qihoo360"]
+
+[sites.360.outputs]
+surge_domain = "surge/qihoo-domain.list"
+surge_ruleset = "surge/qihoo-ruleset.list"
+list = "list/qihoo-site.list"
+
+[sites.ai]
+group = "hybrid"
+rule_sets = [
+    # ios_rule_script 中未标注外部数据源的规则暂保留
+    "ios_rule_script:rule/Surge/BardAI/BardAI.list",
+    "ios_rule_script:rule/Surge/Claude/Claude.list",
+    "ios_rule_script:rule/Surge/Copilot/Copilot.list",
+    "ios_rule_script:rule/Surge/Gemini/Gemini.list",
+
+    "acl4ssr:Clash/Ruleset/OpenAi.list",
+    "https://ruleset.skk.moe/List/non_ip/ai.conf",
+]
+geosite = [
+    "category-ai-!cn",
+    "jetbrains-ai@!cn",
+]
+
+[sites.ai.outputs]
+surge_domain = "surge/ai-domain.list"
+surge_ruleset = "surge/ai-ruleset.list"
+list = "list/ai-site.list"
+sing_box = "sing-box/ai-site.json"
+clash = "clash/ai-site.yaml"
+
+[sites.alibaba]
+group = "alibaba"
+rule_sets = [
+    "acl4ssr:Clash/Ruleset/Alibaba.list",
+    "lm_firefly:Domestic-Services/Alibaba.list",
+]
+geosite = ["alibaba"]
+
+[sites.alibaba.outputs]
+surge_domain = "surge/alibaba-domain.list"
+surge_ruleset = "surge/alibaba-ruleset.list"
+list = "list/ali-site.list"
+clash = "clash/alibaba-domain.yaml"
+
+[sites.always-real-ip]
+group = "hybrid"
+rule_sets = ["lm_firefly:Special/NTP-Service.list"]
+domain_lists = ["local:Rules/always-real-ip.list"]
+geosite = [
+    "category-ntp",
+    "connectivity-check",
+]
+
+[sites.always-real-ip.outputs]
+sing_box = "sing-box/always-real-ip.json"
+
+[sites.anthropic]
+group = "anthropic"
+depends = ["ai-ip"]
+rule_sets = [
+    "local:Rules/anthropic.list",
+    "generated:surge/anthropic-ip-ruleset.list",
+
+    "acl4ssr:Clash/Ruleset/Claude.list",
+]
+geosite = ["anthropic@all"]
+
+[sites.anthropic.outputs]
+surge_domain = "surge/anthropic-domain.list"
+surge_ruleset = "surge/anthropic-ruleset.list"
+list = "list/anthropic-site.list"
+sing_box = "sing-box/anthropic-site.json"
+clash = "clash/anthropic-site.yaml"
+
+[sites.apns]
+group = "apns"
+depends = ["apns-ip"]
+rule_sets = [
+    "local:Rules/apns.list",
+    "generated:surge/apns-ip-ruleset.list",
+]
+
+[sites.apns.outputs]
+surge_domain = "surge/apns-domain.list"
+surge_ruleset = "surge/apns-ruleset.list"
+list = "list/apns-site.list"
+sing_box = "sing-box/apns-site.json"
+clash = "clash/apns-site.yaml"
+
+[sites.apple]
+group = "apple"
+rule_sets = [
+    "acl4ssr:Clash/Ruleset/Apple.list",
+    "acl4ssr:Clash/Ruleset/AppleNews.list",
+    "acl4ssr:Clash/Ruleset/AppleTV.list",
+    "lm_firefly:Apple/AppleFirmware.list",
+    "lm_firefly:Apple/AppleHardware.list",
+    "lm_firefly:Apple/AppleMedia.list",
+
+    "https://raw.githubusercontent.com/GeQ1an/Rules/master/QuantumultX/Filter/Apple.list",
+    "https://raw.githubusercontent.com/Hackl0us/SS-Rule-Snippet/master/Rulesets/Surge/Basic/Apple-proxy.list",
+    "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/ruleset/apple.txt",
+    "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/ruleset/icloud.txt",
+    "https://raw.githubusercontent.com/dler-io/Rules/main/Clash/Provider/Apple.yaml",
+    "https://raw.githubusercontent.com/sve1r/Rules-For-Quantumult-X/main/Rules/Services/Apple.list",
+    "https://raw.githubusercontent.com/zqzess/rule_for_quantumultX/master/QuantumultX/rules/Apple.list",
+]
+geosite = ["apple"]
+
+[sites.apple.outputs]
+surge_domain = "surge/apple-domain.list"
+surge_ruleset = "surge/apple-ruleset.list"
+list = "list/apple.list"
+
+[sites.baidu]
+group = "baidu"
+rule_sets = [
+    "acl4ssr:Clash/Ruleset/Baidu.list",
+    "lm_firefly:Domestic-Services/BaiDu.list",
+]
+geosite = ["baidu"]
+
+[sites.baidu.outputs]
+surge_domain = "surge/baidu-domain.list"
+surge_ruleset = "surge/baidu-ruleset.list"
+list = "list/baidu-site.list"
+
+[sites.bilibili]
+group = "bilibili"
+geosite = ["bilibili"]
+
+[sites.bilibili.outputs]
+surge_domain = "surge/bilibili-domain.list"
+surge_ruleset = "surge/bilibili-ruleset.list"
+list = "list/bilibili-site.list"
+
+[sites.bytedance]
+group = "bytedance"
+rule_sets = [
+    "acl4ssr:Clash/Ruleset/ByteDance.list",
+    "lm_firefly:Domestic-Services/ByteDance.list",
+    "https://raw.githubusercontent.com/dler-io/Rules/main/Clash/Provider/Douyin.yaml",
+]
+geosite = ["bytedance"]
+excluded_geosite = [
+    "tiktok@all",
+    "bytedance-ai-!cn@all",
+]
+excluded_domains = [
+    # 排除 LM-Firefly/ByteDance.list 中混入的海外 TikTok / CapCut 域名
+    "byteintlapi.com",
+    "byteoversea.com",
+    "capcut.com",
+    "capcutapi.com",
+    "capcutapi.us",
+    "capcutcdn-us.com",
+    "capcutstatic.com",
+    "ibytedtos.com",
+    "ibyteimg.com",
+    "ipstatp.com",
+    "lf16-effectcdn.byteeffecttos-g.com",
+    "lf16-pkgcdn.pitaya-clientai.com",
+    "sgpstatp.com",
+]
+
+[sites.bytedance.outputs]
+surge_domain = "surge/bytedance-domain.list"
+surge_ruleset = "surge/bytedance-ruleset.list"
+list = "list/bytedance-site.list"
+
+[sites.cloudflare]
+group = "cloudflare"
+depends = ["cloudflare-ip"]
+rule_sets = [
+    "local:Rules/cloudflare.list",
+    "generated:surge/cloudflare-ip-ruleset.list",
+
+    "lm_firefly:PROXY/Cloudflare.list",
+    "https://raw.githubusercontent.com/sve1r/Rules-For-Quantumult-X/main/Rules/Services/Cloudflare.list",
+]
+geosite = ["cloudflare@all"]
+
+[sites.cloudflare.outputs]
+surge_domain = "surge/cloudflare-domain.list"
+surge_ruleset = "surge/cloudflare-ruleset.list"
+list = "list/cloudflare-site.list"
+sing_box = "sing-box/cloudflare-site.json"
+clash = "clash/cloudflare-site.yaml"
+
+[sites.cryptocurrency]
+group = "hybrid"
+rule_sets = [
+    "local:Rules/cryptocurrency.list",
+
+    # ios_rule_script 中未标注外部数据源的规则暂保留
+    "ios_rule_script:rule/Surge/Cryptocurrency/Cryptocurrency.list",
+
+    "acl4ssr:Clash/Ruleset/Binance.list",
+    "acl4ssr:Clash/Ruleset/Crypto.list",
+    "lm_firefly:Domestic-Services/8btc.list",
+
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/Binance.list",
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/CBWallet.list",
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/Crypto.list",
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/Kraken.list",
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/MEXC.list",
+    "https://raw.githubusercontent.com/StricklandF/Filter/main/TrustWallet.list",
+]
+geosite = ["category-cryptocurrency@all"]
+
+[sites.cryptocurrency.outputs]
+surge_domain = "surge/cryptocurrency-domain.list"
+surge_ruleset = "surge/cryptocurrency-ruleset.list"
+list = "list/cryptocurrency-site.list"
+
+[sites.google]
+group = "google"
+depends = ["google-ip"]
+rule_sets = [
+    "local:Rules/google.list",
+    "generated:surge/google-ip-ruleset.list",
+
+    # ios_rule_script 中未标注外部数据源的规则暂保留
+    "ios_rule_script:rule/Surge/Android/Android.list",
+    "ios_rule_script:rule/Surge/BardAI/BardAI.list",
+    "ios_rule_script:rule/Surge/Gemini/Gemini.list",
+    "ios_rule_script:rule/Surge/GoogleDrive/GoogleDrive.list",
+
+    "acl4ssr:Clash/Ruleset/Gemini.list",
+    "acl4ssr:Clash/Ruleset/Google.list",
+    "acl4ssr:Clash/Ruleset/GoogleCN.list",
+    "acl4ssr:Clash/Ruleset/GoogleEarth.list",
+    "acl4ssr:Clash/Ruleset/GoogleFCM.list",
+    "acl4ssr:Clash/Ruleset/YouTube.list",
+    "acl4ssr:Clash/Ruleset/YouTubeMusic.list",
+    "lm_firefly:Global-Services/YouTube.list",
+    "lm_firefly:PROXY/Google.list",
+
+    "https://raw.githubusercontent.com/GeQ1an/Rules/master/QuantumultX/Filter/Optional/YouTube.list",
+    "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/ruleset/google.txt",
+    "https://raw.githubusercontent.com/dler-io/Rules/main/Clash/Provider/Google%20FCM.yaml",
+    "https://raw.githubusercontent.com/dler-io/Rules/main/Surge/Surge%203/Provider/Google%20FCM.list",
+    "https://raw.githubusercontent.com/dler-io/Rules/main/Surge/Surge%203/Provider/Media/YouTube.list",
+    "https://raw.githubusercontent.com/dler-io/Rules/main/Surge/Surge%203/Provider/Media/YouTube%20Music.list",
+    "https://raw.githubusercontent.com/sve1r/Rules-For-Quantumult-X/main/Rules/Services/Google.list",
+    "https://raw.githubusercontent.com/sve1r/Rules-For-Quantumult-X/main/Rules/Media/Foreign/YouTube.list",
+]
+domain_lists = ["https://www.google.com/supported_domains"]
+geosite = [
+    "alphabet@all",
+    "amp@all",
+]
+excluded_domains = ["and", "goo"]  # LM-Firefly/PROXY/Google.list 误收录非 Google 顶级域 .and / .goo
+
+[sites.google.outputs]
+surge_domain = "surge/google-domain.list"
+surge_ruleset = "surge/google-ruleset.list"
+list = "list/google-site.list"
+sing_box = "sing-box/google-site.json"
+clash = "clash/google-site.yaml"
+
+[sites.lan]
+group = "lan"
+depends = ["lan-ip"]
+rule_sets = [
+    "local:Rules/lan-rules.list",
+    "provider:iana-lan-zones",
+    "generated:surge/lan-ip-ruleset.list",
+]
+
+[sites.lan.outputs]
+surge_domain = "surge/lan-domain.list"
+surge_ruleset = "surge/lan-ruleset.list"
+list = "list/lan-site.list"
+sing_box = "sing-box/lan-site.json"
+clash = "clash/lan-site.yaml"
+
+[sites.openai]
+group = "openai"
+depends = ["ai-ip"]
+rule_sets = [
+    "local:Rules/openai.list",
+    "generated:surge/openai-ip-ruleset.list",
+]
+geosite = ["openai@all"]
+
+[sites.openai.outputs]
+surge_domain = "surge/openai-domain.list"
+surge_ruleset = "surge/openai-ruleset.list"
+list = "list/openai-site.list"
+sing_box = "sing-box/openai-site.json"
+clash = "clash/openai-site.yaml"
+
+[sites.porn]
+group = "hybrid"
+rule_sets = [
+    "acl4ssr:Clash/Ruleset/Porn.list",
+    "lm_firefly:PROXY/Porn.list",
+]
+geosite = ["category-porn"]
+
+[sites.porn.outputs]
+surge_domain = "surge/porn-site-domain.list"
+surge_ruleset = "surge/porn-site-ruleset.list"
+list = "list/porn-site.list"
+
+[sites.speedtest]
+group = "speedtest"
+rule_sets = [
+    "https://raw.githubusercontent.com/GeQ1an/Rules/master/QuantumultX/Filter/Speedtest.list",
+    "https://raw.githubusercontent.com/dler-io/Rules/main/Clash/Provider/Speedtest.yaml",
+]
+geosite = ["speedtest"]
+
+[sites.speedtest.outputs]
+surge_domain = "surge/speedtest-domain.list"
+surge_ruleset = "surge/speedtest-ruleset.list"
+list = "list/speedtest-site.list"
+
+[sites.telegram]
+group = "telegram"
+depends = ["telegram-ip"]
+rule_sets = [
+    "local:Rules/telegram.list",
+    "generated:surge/telegram-ip-ruleset.list",
+]
+geosite = ["telegram@all"]
+
+[sites.telegram.outputs]
+surge_domain = "surge/telegram-domain.list"
+surge_ruleset = "surge/telegram-ruleset.list"
+list = "list/telegram-site.list"
+sing_box = "sing-box/telegram-site.json"
+clash = "clash/telegram-site.yaml"
+
+[sites.tencent]
+group = "tencent"
+rule_sets = [
+    "acl4ssr:Clash/Ruleset/Tencent.list",
+    "lm_firefly:Domestic-Services/Tencent.list",
+]
+geosite = ["tencent"]
+
+[sites.tencent.outputs]
+surge_domain = "surge/tencent-domain.list"
+surge_ruleset = "surge/tencent-ruleset.list"
+list = "list/tencent-site.list"
+clash = "clash/tencent-domain.yaml"
+
+[sites.whatsapp]
+group = "whatsapp"
+rule_sets = ["local:Rules/whatsapp.list"]
+geosite = ["whatsapp@all"]
+
+[sites.whatsapp.outputs]
+surge_domain = "surge/whatsapp-domain.list"
+surge_ruleset = "surge/whatsapp-ruleset.list"
+list = "list/whatsapp-site.list"
+sing_box = "sing-box/whatsapp-site.json"
+clash = "clash/whatsapp-site.yaml"

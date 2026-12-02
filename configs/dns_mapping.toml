@@ -1,0 +1,37 @@
+# Surge Local DNS Mapping module configuration (formerly Scripts/Others/local-dns-mapping.py).
+
+group = "hybrid"
+output = "surge/local-dns-mapping.sgmodule"
+header_name = "Local DNS Mapping"
+base_file = "Rules/local-dns-mapping.list"
+depends = ["alibaba", "baidu", "bilibili", "bytedance", "tencent"]
+
+[[sources]]
+name = "alibaba"
+source = "generated:list/ali-site.list"
+dns = ["h3://dns.alidns.com/dns-query"]
+
+[[sources]]
+name = "baidu"
+source = "generated:list/baidu-site.list"
+dns = ["180.76.76.76"]
+
+[[sources]]
+name = "bilibili"
+source = "generated:list/bilibili-site.list"
+dns = ["https://doh.pub/dns-query"]
+
+[[sources]]
+name = "bytedance"
+source = "generated:list/bytedance-site.list"
+dns = ["180.184.1.1", "180.184.2.2"]
+
+[[sources]]
+name = "tencent"
+source = "generated:list/tencent-site.list"
+dns = ["https://doh.pub/dns-query"]
+
+[[sources]]
+name = "Local & Router"
+source = "local:Rules/lan.list"
+dns = ["system"]

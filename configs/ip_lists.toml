@@ -1,0 +1,41 @@
+# Declarative IP list jobs (formerly Scripts/Others/{china-ip,cernet,cmcc-ip,unicom_cnc-ip}.sh).
+
+[ip_lists.china-ip]
+group = "hybrid"
+url = "https://github.com/Loyalsoldier/surge-rules/raw/release/cncidr.txt"
+format = "surge_csv"
+address_list = "china-ip-list"
+
+[ip_lists.china-ip.outputs]
+list = "list/china-ip.list"
+surge_raw = "surge/china-ip-ruleset.list"
+smartdns = "smartdns/whitelist-ip.conf"
+sing_box = "sing-box/china-ip.json"
+routeros = "routeros/china-ip-list.rsc"
+
+[ip_lists.cernet]
+group = "cernet"
+url = "https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/cernet.txt"
+format = "plain"
+address_list = "cernet-ip-list"
+
+[ip_lists.cernet.outputs]
+routeros = "routeros/cernet-ip-list.rsc"
+
+[ip_lists.cmcc-ip]
+group = "cmcc"
+url = "https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/cmcc.txt"
+format = "plain"
+address_list = "cmcc-ip-list"
+
+[ip_lists.cmcc-ip.outputs]
+routeros = "routeros/cmcc-ip-list.rsc"
+
+[ip_lists.unicom_cnc-ip]
+group = "unicom"
+url = "https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/unicom.txt"
+format = "plain"
+address_list = "unicom_cnc-ip-list"
+
+[ip_lists.unicom_cnc-ip.outputs]
+routeros = "routeros/unicom_cnc-ip-list.rsc"

@@ -1,0 +1,320 @@
+"""Offline unit tests for provider logic and end-to-end BuildPipeline."""
+
+from __future__ import annotations
+
+import ipaddress
+import random
+import tempfile
+import unittest
+from pathlib import Path
+
+from rules_builder.config import (
+    DnsMappingConfig,
+    DnsMappingSource,
+    ProjectConfig,
+    RepoDependency,
+    SiteConfig,
+)
+from rules_builder.pipeline import BuildPipeline
+from rules_builder.providers.apns_ip import is_valid_apns_network
+from rules_builder.providers.dns_mapping import build_dns_mapping
+from rules_builder.providers.lan_ip import parse_iana_special_registry
+from rules_builder.providers.operator_ip import parse_cidrs
+from rules_builder.providers.telegram_ip import partition_by_lpm
+
+
+class TestProviders(unittest.TestCase):
+    def test_telegram_lpm_partition_non_overlapping(self) -> None:
+        raw_v4 = {
+            "sg": [ipaddress.IPv4Network("91.108.56.0/23")],
+            "us": [ipaddress.IPv4Network("149.154.172.0/22")],
+            "in": [ipaddress.IPv4Network("91.105.192.0/23")],
+            "fi": [ipaddress.IPv4Network("185.76.151.0/24")],
+            "nl": [ipaddress.IPv4Network("91.108.56.0/22")],
+        }
+        official_v4 = [
+            ipaddress.IPv4Network("91.108.56.0/22"),
+            ipaddress.IPv4Network("149.154.172.0/22"),
+            ipaddress.IPv4Network("91.105.192.0/23"),
+            ipaddress.IPv4Network("185.76.151.0/24"),
+        ]
+        assigned = partition_by_lpm(raw_v4, official_v4, version=4)
+        self.assertEqual(assigned["sg"], [ipaddress.IPv4Network("91.108.56.0/23")])
+        self.assertEqual(assigned["nl"], [ipaddress.IPv4Network("91.108.58.0/23")])
+
+    def test_apns_network_validation(self) -> None:
+        self.assertTrue(is_valid_apns_network(ipaddress.IPv4Network("17.188.128.0/18")))
+        self.assertFalse(is_valid_apns_network(ipaddress.IPv4Network("17.0.0.0/8")))
+        self.assertFalse(is_valid_apns_network(ipaddress.IPv4Network("17.253.1.0/24")))
+        self.assertFalse(is_valid_apns_network(ipaddress.IPv4Network("8.8.8.0/24")))
+        self.assertTrue(is_valid_apns_network(ipaddress.IPv6Network("2620:149:a44::/48")))
+        self.assertFalse(is_valid_apns_network(ipaddress.IPv6Network("2620:149::/32")))
+
+    def test_iana_special_registry_parent_skip(self) -> None:
+        csv_text = (
+            "Address Block,Name,Globally Reachable\n"
+            "2001::/23,IETF Protocol Assignments,False\n"
+            "2001:3::/32,AMT,True\n"
+            "fc00::/7,Unique-Local,False\n"
+        )
+        nets = parse_iana_special_registry(
+            csv_text, ipaddress.IPv6Network, skip_parents_with_global_children=True
+        )
+        self.assertEqual(nets, [ipaddress.IPv6Network("fc00::/7")])
+
+    def test_operator_parse_cidrs(self) -> None:
+        self.assertEqual(
+            parse_cidrs("IP-CIDR,1.0.1.0/24,no-resolve\nIP-CIDR,1.0.2.0/23\n", "surge_csv"),
+            ["1.0.1.0/24", "1.0.2.0/23"],
+        )
+        self.assertEqual(parse_cidrs("1.1.0.0/16\n\n2.2.0.0/16\n", "plain"), ["1.1.0.0/16", "2.2.0.0/16"])
+
+    def test_dns_mapping_deterministic(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out = root / "result"
+            (root / "Rules").mkdir()
+            (out / "list").mkdir(parents=True)
+            (root / "Rules/base.list").write_text("dns.alidns.com = 223.5.5.5", encoding="utf-8")
+            (out / "list/demo.list").write_text("example.com\n", encoding="utf-8")
+
+            cfg = DnsMappingConfig(
+                group="hybrid",
+                output="surge/local-dns-mapping.sgmodule",
+                header_name="Local DNS Mapping",
+                base_file="Rules/base.list",
+                depends=(),
+                sources=(
+                    DnsMappingSource(
+                        name="demo",
+                        source="generated:list/demo.list",
+                        dns=("1.1.1.1", "8.8.8.8"),
+                    ),
+                ),
+            )
+            build_dns_mapping(
+                cfg,
+                root_dir=root,
+                output_dir=out,
+                rng=random.Random(0),
+                timestamp="2026-01-01 00:00:00",
+            )
+            rendered = (out / "surge/local-dns-mapping.sgmodule").read_text(encoding="utf-8")
+            self.assertIn("#!name=Local DNS Mapping\n", rendered)
+            self.assertIn("#!desc=Last Updated: 2026-01-01 00:00:00\n", rendered)
+            self.assertIn("dns.alidns.com = 223.5.5.5\n\n# > demo\n", rendered)
+            self.assertIn("example.com = server:", rendered)
+            self.assertIn("*.example.com = server:", rendered)
+            self.assertEqual(
+                (out / "releases/surge/hybrid/local-dns-mapping.sgmodule").read_text(
+                    encoding="utf-8"
+                ),
+                rendered,
+            )
+
+    def test_pipeline_offline_site_build(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Rules").mkdir()
+            (root / "Rules/demo.list").write_text(
+                "DOMAIN-SUFFIX,demo.com\nDOMAIN,api.demo.com\nPROCESS-NAME,Demo\n",
+                encoding="utf-8",
+            )
+            (root / "Rules/base.list").write_text("a = 1.1.1.1", encoding="utf-8")
+            (root / "dependence/domain-list-community/data").mkdir(parents=True)
+            (root / "dependence/domain-list-community/data/demo").write_text(
+                "demo-extra.com\nblocked.com\n", encoding="utf-8"
+            )
+            (root / "dependence/domain-list-community/data/blocked").write_text(
+                "blocked.com\n", encoding="utf-8"
+            )
+            (root / "dependence/ios_rule_script").mkdir(parents=True)
+
+            cfg = ProjectConfig(
+                dependencies={
+                    "domain-list-community": RepoDependency(
+                        name="domain-list-community",
+                        url="https://example.invalid/dlc.git",
+                        path="dependence/domain-list-community",
+                    ),
+                    "ios_rule_script": RepoDependency(
+                        name="ios_rule_script",
+                        url="https://example.invalid/irs.git",
+                        path="dependence/ios_rule_script",
+                    ),
+                },
+                ip_lists={},
+                sites={
+                    "demo": SiteConfig(
+                        name="demo",
+                        group="demo",
+                        rule_sets=("local:Rules/demo.list",),
+                        geosite=("demo@all",),
+                        excluded_geosite=("blocked@all",),
+                        outputs={
+                            "surge_domain": "surge/demo-domain.list",
+                            "surge_ruleset": "surge/demo-ruleset.list",
+                            "list": "list/demo-site.list",
+                            "clash": "clash/demo-site.yaml",
+                        },
+                    )
+                },
+                dns_mapping=DnsMappingConfig(
+                    group="hybrid",
+                    output="surge/local-dns-mapping.sgmodule",
+                    header_name="Test",
+                    base_file="Rules/base.list",
+                    depends=(),
+                    sources=(),
+                ),
+            )
+
+            out = root / "result"
+            pipeline = BuildPipeline(cfg, root_dir=root, output_dir=out, max_workers=2)
+            pipeline.run(targets=["demo"], skip_deps=True)
+
+            self.assertEqual(
+                (out / "surge/demo-domain.list").read_text(encoding="utf-8"),
+                ".demo-extra.com\n.demo.com\n",
+            )
+            self.assertEqual(
+                (out / "releases/surge/demo/demo-domain.list").read_text(encoding="utf-8"),
+                ".demo-extra.com\n.demo.com\n",
+            )
+            self.assertEqual(
+                (out / "surge/demo-ruleset.list").read_text(encoding="utf-8"),
+                "DOMAIN-SUFFIX,demo-extra.com\nDOMAIN-SUFFIX,demo.com\nPROCESS-NAME,Demo\n",
+            )
+            self.assertEqual(
+                (out / "releases/surge/demo/demo-ruleset.list").read_text(encoding="utf-8"),
+                "DOMAIN-SUFFIX,demo-extra.com\nDOMAIN-SUFFIX,demo.com\nPROCESS-NAME,Demo\n",
+            )
+
+    def test_github_sharepoint_and_operator_release_mirror(self) -> None:
+        from rules_builder.config import IpListConfig
+        from rules_builder.providers import github_ip, operator_ip, sharepoint
+
+        class FakeHttp:
+            def fetch_json(self, url: str, **_kwargs: object) -> object:
+                if "api.github.com/meta" in url:
+                    return {
+                        "web": ["192.30.252.0/22", "2606:50c0:8000::/48"],
+                        "api": ["140.82.112.0/20"],
+                        "git": ["140.82.112.0/20"],
+                        "hooks": ["192.30.252.0/22"],
+                    }
+                if "endpoints/worldwide" in url:
+                    return [{"id": 31, "ips": ["13.107.136.0/22", "2620:1ec:8f8::/46"], "urls": ["*.sharepoint.com"]}]
+                if "endpoints/China" in url:
+                    return [{"id": 4, "ips": ["40.73.0.0/16"], "urls": ["*.sharepoint.cn"]}]
+                raise AssertionError(f"Unexpected JSON URL: {url}")
+
+            def fetch_text(self, url: str, **_kwargs: object) -> str:
+                if "cncidr" in url:
+                    return "IP-CIDR,1.0.1.0/24\nIP-CIDR,1.0.2.0/23\n"
+                raise AssertionError(f"Unexpected text URL: {url}")
+
+        fake = FakeHttp()
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            github_ip.run(fake, out)  # type: ignore[arg-type]
+            self.assertEqual(
+                (out / "routeros/github-ip-list.rsc").read_text(encoding="utf-8"),
+                (out / "releases/routeros/github/github-ip-list.rsc").read_text(encoding="utf-8"),
+            )
+
+            sharepoint.run(fake, out)  # type: ignore[arg-type]
+            self.assertEqual(
+                (out / "routeros/sharepoint-ip-list.rsc").read_text(encoding="utf-8"),
+                (out / "releases/routeros/sharepoint/sharepoint-ip-list.rsc").read_text(encoding="utf-8"),
+            )
+            self.assertEqual(
+                (out / "list/sharepoint-domain.list").read_text(encoding="utf-8"),
+                (out / "releases/list/sharepoint/sharepoint-domain.list").read_text(encoding="utf-8"),
+            )
+
+            cfg = IpListConfig(
+                name="china-ip",
+                group="hybrid",
+                url="https://example.invalid/cncidr.txt",
+                format="surge_csv",
+                address_list="china-ip-list",
+                outputs={
+                    "list": "list/china-ip.list",
+                    "smartdns": "smartdns/whitelist-ip.conf",
+                    "routeros": "routeros/china-ip-list.rsc",
+                },
+            )
+            operator_ip.build_ip_list(cfg, fake, out)  # type: ignore[arg-type]
+            self.assertEqual(
+                (out / "smartdns/whitelist-ip.conf").read_text(encoding="utf-8"),
+                (out / "releases/smartdns/hybrid/whitelist-ip.conf").read_text(encoding="utf-8"),
+            )
+            self.assertEqual(
+                (out / "routeros/china-ip-list.rsc").read_text(encoding="utf-8"),
+                (out / "releases/routeros/hybrid/china-ip-list.rsc").read_text(encoding="utf-8"),
+            )
+
+    def test_pipeline_site_to_site_dag_ordering(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Rules").mkdir()
+            (root / "Rules/base.list").write_text("a = 1.1.1.1", encoding="utf-8")
+            (root / "Rules/parent.list").write_text("DOMAIN-SUFFIX,parent.cn\n", encoding="utf-8")
+            (root / "dependence/domain-list-community/data").mkdir(parents=True)
+            (root / "dependence/ios_rule_script").mkdir(parents=True)
+
+            cfg = ProjectConfig(
+                dependencies={
+                    "domain-list-community": RepoDependency(
+                        name="domain-list-community",
+                        url="https://example.invalid/dlc.git",
+                        path="dependence/domain-list-community",
+                    ),
+                    "ios_rule_script": RepoDependency(
+                        name="ios_rule_script",
+                        url="https://example.invalid/irs.git",
+                        path="dependence/ios_rule_script",
+                    ),
+                },
+                ip_lists={},
+                sites={
+                    "child": SiteConfig(
+                        name="child",
+                        group="hybrid",
+                        depends=("parent",),
+                        domain_lists=("generated:surge/parent-domain.list",),
+                        outputs={"surge_domain": "surge/child-domain.list"},
+                    ),
+                    "parent": SiteConfig(
+                        name="parent",
+                        group="hybrid",
+                        rule_sets=("local:Rules/parent.list",),
+                        outputs={"surge_domain": "surge/parent-domain.list"},
+                    ),
+                },
+                dns_mapping=DnsMappingConfig(
+                    group="hybrid",
+                    output="surge/local-dns-mapping.sgmodule",
+                    header_name="Test",
+                    base_file="Rules/base.list",
+                    depends=(),
+                    sources=(),
+                ),
+            )
+            out = root / "result"
+            pipeline = BuildPipeline(cfg, root_dir=root, output_dir=out, max_workers=2)
+            # Requesting only 'child' must automatically build 'parent' in wave 1 first.
+            pipeline.run(targets=["child"], skip_deps=True)
+            self.assertEqual(
+                (out / "surge/child-domain.list").read_text(encoding="utf-8"),
+                ".parent.cn\n",
+            )
+            self.assertEqual(
+                (out / "releases/surge/hybrid/child-domain.list").read_text(encoding="utf-8"),
+                ".parent.cn\n",
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

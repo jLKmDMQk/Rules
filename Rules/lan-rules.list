@@ -1,6 +1,6 @@
 # ============================================================
 # 局域网 / 本地网络补充规则（配合 IANA 本地服务区与 lan-ip 使用）
-# 说明：保留原有 Rules/lan.list 供 local-dns-mapping.py 使用，本文件专用于 lan 规则集。
+# 说明：保留原有 Rules/lan.list 供 configs/dns_mapping.toml 使用，本文件专用于 lan 规则集。
 # ============================================================
 
 # ---- 1. RFC / ICANN 特殊用途及未公网委托的私有 TLD ----
@@ -21,7 +21,7 @@ DOMAIN-SUFFIX,intranet
 DOMAIN-SUFFIX,private
 
 # ---- 2. IANA RFC 8880 NAT64/DNS64 本地发现域 ----
-# （其余 RFC 6303 / 7793 / 8375 / 9462 / 9665 反向与 .arpa 区域由 Scripts/Utils/iana_lan_zones.py 动态拉取）
+# （其余 RFC 6303 / 7793 / 8375 / 9462 / 9665 反向与 .arpa 区域由 rules_builder/providers/iana_lan_zones.py 动态拉取）
 DOMAIN-SUFFIX,ipv4only.arpa
 DOMAIN-SUFFIX,170.0.0.192.in-addr.arpa
 DOMAIN-SUFFIX,171.0.0.192.in-addr.arpa

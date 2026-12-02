@@ -1,68 +1,95 @@
+name: Build & Publish Rules
+
 on:
   workflow_dispatch:
   push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
   schedule:
     - cron: "0 16 * * *"
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   TZ: Asia/Shanghai
-  ENV_BRANCHS: "list,smartdns,surge,routeros,sing-box,clash"
+  ENV_BRANCHS: "list,smartdns,surge,routeros,sing-box,clash,releases"
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
-
     steps:
       - name: Check out the repo
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Create directory
-        working-directory: ${{ github.workspace }}
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - name: Validate configs & run unit tests
         run: |
-          echo "开始创建目录..."
-          IFS=',' read -ra BRANCHS <<< "${{ env.ENV_BRANCHS }}"
-          for branch in "${BRANCHS[@]}"; do
-            echo "创建目录: ./result/${branch}"
-            mkdir -p ./result/${branch}
-          done
-          echo "所有目录创建完成"
+          python3 -m rules_builder validate
+          python3 -m unittest discover -s tests -v
 
-      - name: Handle Data
-        working-directory: ${{ github.workspace }}
+  build:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - name: Build rulesets
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          chmod +x ./Scripts/main.sh
-          ./Scripts/main.sh
+        run: python3 -m rules_builder build
 
-      - name: Git push assets to branchs
-        working-directory: ${{ github.workspace }}
+      - name: Git push assets to branches
         run: |
-          cd ./result
+          set -euo pipefail
           git config --global init.defaultBranch master
-          IFS=',' read -ra BRANCHS <<< "${{ env.ENV_BRANCHS }}"
+          IFS=',' read -ra BRANCHS <<< "${ENV_BRANCHS}"
           for branch in "${BRANCHS[@]}"; do
-              cd ./${branch} || exit 1
+            (
+              cd "./result/${branch}"
               git init
               git config --local user.name "github-actions[bot]"
               git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              git checkout -b ${branch}
+              git checkout -b "${branch}"
               git add .
-              git commit -m "`date '+%Y%m%d%H%M'`"
+              git commit -m "$(date '+%Y%m%d%H%M')"
               git remote add origin "https://${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}"
-              git push -f -u origin ${branch}
-              cd ..
+              git push -f -u origin "${branch}"
+            )
           done
 
-      - name: Purge jsdelivr CDN
-        working-directory: ${{ github.workspace }}
+      - name: Purge jsDelivr CDN
         run: |
-          cd ./result
-          IFS=',' read -ra BRANCHS <<< "${{ env.ENV_BRANCHS }}"
+          set -euo pipefail
+          IFS=',' read -ra BRANCHS <<< "${ENV_BRANCHS}"
           for branch in "${BRANCHS[@]}"; do
-              cd ./${branch} || exit 1
-              for file in $(ls); do
-                curl -sSL "https://purge.jsdelivr.net/gh/${{ github.repository }}@${branch}/${file}"
-              done
-              cd ..
+            branch_dir="./result/${branch}"
+            while IFS= read -r -d '' filepath; do
+              rel_path="${filepath#${branch_dir}/}"
+              curl -fsSL --max-time 15 "https://purge.jsdelivr.net/gh/${{ github.repository }}@${branch}/${rel_path}" > /dev/null || true
+            done < <(find "${branch_dir}" -path "${branch_dir}/.git" -prune -o -type f -print0)
           done
