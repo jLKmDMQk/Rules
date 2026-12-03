@@ -356,6 +356,34 @@ class TestProviders(unittest.TestCase):
                 ".parent.cn\n",
             )
 
+    def test_cloudflare_excludes_jdcloud_cn_cidrs(self) -> None:
+        from rules_builder.providers import cloudflare_ip
+
+        class FakeCloudflareHttp:
+            def fetch_json(self, url: str, **_kwargs: object) -> object:
+                assert "networks=jdcloud" in url
+                return {
+                    "success": True,
+                    "result": {
+                        "ipv4_cidrs": ["198.41.128.0/17", "104.16.0.0/13"],
+                        "ipv6_cidrs": ["2400:cb00::/32", "2606:4700::/32"],
+                        "jdcloud_cidrs": [
+                            "198.41.130.16/28",
+                            "14.204.96.224/27",
+                            "2400:cb00:164:0:1000::/68",
+                            "240e:940:e009:14e:1000::/68",
+                        ],
+                    },
+                }
+
+        v4, v6 = cloudflare_ip.cloudflare_networks(FakeCloudflareHttp())  # type: ignore[arg-type]
+        cn_v4 = ipaddress.IPv4Network("198.41.130.16/28")
+        cn_v6 = ipaddress.IPv6Network("2400:cb00:164:0:1000::/68")
+        self.assertFalse(any(net.overlaps(cn_v4) for net in v4))
+        self.assertFalse(any(net.overlaps(cn_v6) for net in v6))
+        self.assertIn(ipaddress.IPv4Network("104.16.0.0/13"), v4)
+        self.assertIn(ipaddress.IPv6Network("2606:4700::/32"), v6)
+
 
 if __name__ == "__main__":
     unittest.main()

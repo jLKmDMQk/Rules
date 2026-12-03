@@ -233,7 +233,10 @@ geosite = [
     "openai@!cn",
     "stackexchange@!cn",
 ]
-excluded_geosite = ["apple@all"]
+excluded_geosite = [
+    "apple@all",
+    "cloudflare-cn@all",
+]
 
 [sites.overseas.outputs]
 surge_domain = "surge/overseas-site-domain.list"
@@ -451,9 +454,9 @@ rule_sets = [
     "generated:surge/cloudflare-ip-ruleset.list",
 
     "lm_firefly:PROXY/Cloudflare.list",
-    "https://raw.githubusercontent.com/sve1r/Rules-For-Quantumult-X/main/Rules/Services/Cloudflare.list",
 ]
-geosite = ["cloudflare@all"]
+geosite = ["cloudflare@!cn"]
+excluded_geosite = ["cloudflare-cn@all"]
 
 [sites.cloudflare.outputs]
 surge_domain = "surge/cloudflare-domain.list"

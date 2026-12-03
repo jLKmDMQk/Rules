@@ -76,7 +76,7 @@ releases/
 | :--- | :--- | :--- |
 | `ai-ip` | `anthropic-ip`、`openai-ip` | Anthropic 官方文档 + AWS 全商用区域端点 DoH 探测（含 AS399358）；OpenAI 官方 JSON |
 | `apns-ip` | `apns-ip` | Apple 102266 官方文档 + 全球 15 组 Courier 节点 DoH 实测补充（排除 17.253.0.0/16 通用 CDN） |
-| `cloudflare-ip` | `cloudflare-ip`（另含 `list/cf-ipv4.list`） | Cloudflare 官方 `/client/v4/ips` API（含 AS13335、AS209242） |
+| `cloudflare-ip` | `cloudflare-ip`（另含 `list/cf-ipv4.list`） | Cloudflare 官方 `/client/v4/ips?networks=jdcloud` API（剔除中国大陆 JD Cloud 节点网段，含 AS13335、AS209242） |
 | `google-ip` | `google-ip` | Google 官方 `goog.json` 减去 `cloud.json` 差集（含 AS15169、AS19527、AS36040、AS43515） |
 | `lan-ip` | `lan-ip` | IANA Special-Purpose IPv4/IPv6 CSV + 组播段，排除 Fake-IP（`198.18.0.0/15`）、IPv4-mapped 与 NAT64 |
 | `telegram-ip` | `telegram-ip`、`telegram-{fi,in,nl,sg,us}-ip` | Telegram 官方 `cidr.txt` + RIPEstat 5 大官方 ASN 按 BGP LPM 无重叠分区 |

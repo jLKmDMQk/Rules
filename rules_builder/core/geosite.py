@@ -41,27 +41,28 @@ class GeositeLoader:
 
             file_path = self.data_dir / filename
             content = file_path.read_text(encoding="utf-8", errors="replace")
-            for line in content.split("\n"):
+            for raw_line in content.split("\n"):
+                line = raw_line.split("#", 1)[0].strip()
+                if not line:
+                    continue
                 if line.startswith("include:"):
-                    include_stack.append(line.split(":")[-1].split(" ")[0])
+                    include_stack.append(line.split(":", 1)[1].split()[0])
                     continue
-                if (
-                    line.startswith("regexp:")
-                    or line.startswith("#")
-                    or line.strip() == ""
-                ):
+                if line.startswith("regexp:"):
                     continue
+
+                tokens = line.split()
+                site = tokens[0]
+                attrs = {tok for tok in tokens[1:] if tok.startswith("@")}
 
                 if category == "all":
                     pass
                 elif category == "!cn":
-                    if line.endswith(" @cn"):
+                    if "@cn" in attrs:
                         continue
                 else:
-                    if line.endswith(" @!cn"):
+                    if "@!cn" in attrs:
                         continue
-
-                site = line.split(" ")[0]
                 if ":" in site:
                     if site.startswith("domain:"):
                         site = site.replace("domain:", "DOMAIN-SUFFIX,", 1)
