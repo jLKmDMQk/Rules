@@ -1,0 +1,5 @@
+# rule-provider 使用 behavior: ipcidr
+payload:
+  - "91.105.192.0/23"
+  - "185.76.151.0/24"
+  - "2a0a:f280::/32"
