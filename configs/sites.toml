@@ -185,6 +185,7 @@ clash_ruleset = "clash/china-max-site-ruleset.yaml"
 [sites.overseas]
 group = "hybrid"
 rule_sets = [
+    "local:Rules/ai.list",
     "local:Rules/cryptocurrency.list",
 
     # ios_rule_script 中未标注外部数据源的规则暂保留
@@ -266,6 +267,8 @@ clash_ruleset = "clash/qihoo-ruleset.yaml"
 [sites.ai]
 group = "hybrid"
 rule_sets = [
+    "local:Rules/ai.list",
+
     # ios_rule_script 中未标注外部数据源的规则暂保留
     "ios_rule_script:rule/Surge/BardAI/BardAI.list",
     "ios_rule_script:rule/Surge/Claude/Claude.list",

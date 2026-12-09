@@ -1,0 +1,33 @@
+# AI 补充规则
+# 收录上游数据源尚未完整覆盖的 AI 服务核心域名、登录鉴权、静态资源与实时通信端点
+
+# Meta Muse (muse.ai) 核心域名、云端 VM 与用户内容
+DOMAIN-SUFFIX,muse.ai
+DOMAIN-SUFFIX,museai.com
+DOMAIN-SUFFIX,metaaivm.com
+DOMAIN-SUFFIX,metaaiusercontent.com
+DOMAIN-SUFFIX,ecto1usercontent.com
+DOMAIN-SUFFIX,ecto1.ai
+DOMAIN-SUFFIX,meta.ai
+DOMAIN-SUFFIX,meta-agents-apps.workers.dev
+
+# Meta Muse 登录鉴权、Graph API、静态资源与实时语音端点（精确主机，避免影响 Meta 其他业务）
+DOMAIN,auth.meta.com
+DOMAIN,accountscenter.meta.com
+DOMAIN,meta.graph.meta.com
+DOMAIN,ar-genai.graph.meta.com
+DOMAIN,imagine.meta.com
+DOMAIN,nest-static.fbcdn.net
+DOMAIN,genai-hatch-realtime.facebook.com
+DOMAIN,meta-ai-realtime.facebook.com
+DOMAIN,shortwave.facebook.com
+
+# Meta Muse OHTTP 隐私中继端点
+DOMAIN,ohttp-gateway.atmeta.com
+DOMAIN,meta-ohttp-config-prod.fastly-edge.com
+DOMAIN,meta-ohttp-relay-prod.fastly-edge.com
+DOMAIN,meta.privacy-gateway.cloudflare.com
+DOMAIN,meta.hpke-keys.privacy-gateway.cloudflare.com
+
+# Meta Muse 客户端进程
+PROCESS-NAME,com.facebook.aura
