@@ -39,8 +39,9 @@ releases/
 │   ├── telegram/     # telegram-domain.list, telegram-ruleset.list, telegram-{,fi,in,nl,sg,us}-ip-ruleset.list
 │   ├── tencent/      # tencent-domain.list, tencent-ruleset.list
 │   ├── lan/          # lan-domain.list, lan-ruleset.list, lan-ip-ruleset.list
+│   ├── meta/         # meta-domain.list, meta-ruleset.list, meta-ip-ruleset.list
 │   ├── hybrid/       # china-site / china-max-site / china-ip / overseas-site / ai / cryptocurrency / porn / local-dns-mapping.sgmodule
-│   └── ...           # apns, apple, baidu, bilibili, bytedance, cloudflare, openai, qihoo, speedtest, whatsapp
+│   └── ...           # apns, apple, baidu, bilibili, bytedance, cloudflare, muse, openai, qihoo, speedtest, whatsapp
 ├── clash/            # 同上：<group>/*-domain.{yaml,mrs}、*-ruleset.yaml、*-ip.{yaml,mrs}、*-ip-ruleset.yaml（含 hybrid/always-real-ip-*）
 ├── list/             # 同上：<group>/<file>.list（含 sharepoint/）
 ├── routeros/         # 同上：<group>/<file>.rsc（含 cernet/、cmcc/、unicom/、github/、sharepoint/）
@@ -79,6 +80,7 @@ releases/
 | `cloudflare-ip` | `cloudflare-ip`（另含 `list/cf-ipv4.list`） | Cloudflare 官方 `/client/v4/ips?networks=jdcloud` API（剔除中国大陆 JD Cloud 节点网段，含 AS13335、AS209242） |
 | `google-ip` | `google-ip` | Google 官方 `goog.json` 减去 `cloud.json` 差集（含 AS15169、AS19527、AS36040、AS43515） |
 | `lan-ip` | `lan-ip` | IANA Special-Purpose IPv4/IPv6 CSV + 组播段，排除 Fake-IP（`198.18.0.0/15`）、IPv4-mapped 与 NAT64 |
+| `meta-ip` | `meta-ip` | RIPEstat Meta (Facebook) 官方 BGP 宣告前缀（含 AS32934 主网与 AS63293 边缘 CDN） |
 | `telegram-ip` | `telegram-ip`、`telegram-{fi,in,nl,sg,us}-ip` | Telegram 官方 `cidr.txt` + RIPEstat 5 大官方 ASN 按 BGP LPM 无重叠分区 |
 | `github-ip` | `routeros/github-ip-list.rsc` | GitHub `/meta` API（`web` / `api` / `git` / `hooks` IPv4 段） |
 | `sharepoint` | `routeros/sharepoint-ip-list.rsc`、`list/sharepoint-domain.list` | Microsoft 365 Worldwide & China 官方 Endpoints |
@@ -91,7 +93,7 @@ releases/
 ### 3. 站点规则集（`configs/sites.toml`）
 
 - **综合分流**：`china`、`china-max`、`overseas`（排除 `apple@all`）、`always-real-ip`（Mihomo `fake-ip-filter` 专用）、`lan`（融合 IANA 本地服务 `.arpa` 区域与 `lan-ip`）
-- **国际服务**：`ai`、`anthropic`、`apns`、`apple`、`cloudflare`、`cryptocurrency`、`google`、`openai`、`porn`、`speedtest`、`telegram`、`whatsapp`
+- **国际服务**：`ai`、`anthropic`、`apns`、`apple`、`cloudflare`、`cryptocurrency`、`google`、`meta`（Facebook / Meta 全家桶）、`muse`（Meta Muse）、`openai`、`porn`、`speedtest`、`telegram`、`whatsapp`
 - **国内服务**：`360`（产物前缀 `qihoo`）、`alibaba`、`baidu`、`bilibili`、`bytedance`、`tencent`
 
 ### 4. 派生模块（`configs/dns_mapping.toml`）
@@ -106,7 +108,7 @@ releases/
 ├── Rules/                       # 手工维护的补充规则（直接本地读取）
 ├── configs/
 │   ├── dependencies.toml        # 上游 Git 依赖仓库
-│   ├── sites.toml               # 23 个站点规则集声明
+│   ├── sites.toml               # 25 个站点规则集声明
 │   ├── ip_lists.toml            # 声明式 IP 列表任务
 │   └── dns_mapping.toml         # Local DNS Mapping 模块配置
 ├── rules_builder/

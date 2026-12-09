@@ -384,6 +384,56 @@ class TestProviders(unittest.TestCase):
         self.assertIn(ipaddress.IPv4Network("104.16.0.0/13"), v4)
         self.assertIn(ipaddress.IPv6Network("2606:4700::/32"), v6)
 
+    def test_meta_ip_collapses_and_validates_bgp_prefixes(self) -> None:
+        from rules_builder.providers import meta_ip
+
+        class FakeMetaHttp:
+            def fetch_json(self, url: str, **_kwargs: object) -> object:
+                if "resource=AS32934" in url:
+                    return {
+                        "status": "ok",
+                        "data": {
+                            "prefixes": [
+                                {"prefix": "57.144.0.0/14"},
+                                {"prefix": "157.240.0.0/17"},
+                                {"prefix": "2a03:2880::/32"},
+                            ]
+                        },
+                    }
+                if "resource=AS63293" in url:
+                    return {
+                        "status": "ok",
+                        "data": {
+                            "prefixes": [
+                                {"prefix": "157.240.1.0/24"},
+                                {"prefix": "129.134.130.0/24"},
+                                {"prefix": "2a03:2887:ff00::/48"},
+                            ]
+                        },
+                    }
+                raise AssertionError(f"unexpected url: {url}")
+
+        v4, v6 = meta_ip.meta_networks(FakeMetaHttp())  # type: ignore[arg-type]
+        self.assertEqual(
+            v4,
+            [
+                ipaddress.IPv4Network("57.144.0.0/14"),
+                ipaddress.IPv4Network("129.134.130.0/24"),
+                ipaddress.IPv4Network("157.240.0.0/17"),
+            ],
+        )
+        self.assertEqual(
+            v6,
+            [
+                ipaddress.IPv6Network("2a03:2880::/32"),
+                ipaddress.IPv6Network("2a03:2887:ff00::/48"),
+            ],
+        )
+        with self.assertRaises(ValueError):
+            meta_ip.parse_meta_network("10.0.0.0/8", 32934)
+        with self.assertRaises(ValueError):
+            meta_ip.parse_meta_network("57.0.0.0/8", 32934)
+
 
 if __name__ == "__main__":
     unittest.main()

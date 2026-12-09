@@ -16,6 +16,7 @@ from rules_builder.providers import (
     google_ip,
     iana_lan_zones,
     lan_ip,
+    meta_ip,
     sharepoint,
     telegram_ip,
 )
@@ -40,6 +41,7 @@ IP_PROVIDERS: dict[str, IpProviderFunc] = {
     "cloudflare-ip": cloudflare_ip.run,
     "google-ip": google_ip.run,
     "lan-ip": lan_ip.run,
+    "meta-ip": meta_ip.run,
     "telegram-ip": telegram_ip.run,
     "github-ip": github_ip.run,
     "sharepoint": sharepoint.run,
@@ -47,7 +49,7 @@ IP_PROVIDERS: dict[str, IpProviderFunc] = {
 
 # IP providers that compile Clash/Mihomo .mrs artifacts.
 MRS_IP_PROVIDERS: frozenset[str] = frozenset(
-    {"ai-ip", "apns-ip", "cloudflare-ip", "google-ip", "lan-ip", "telegram-ip"}
+    {"ai-ip", "apns-ip", "cloudflare-ip", "google-ip", "lan-ip", "meta-ip", "telegram-ip"}
 )
 
 # Dynamic in-memory rule-set sources referenced via `provider:<name>` in sites.toml.

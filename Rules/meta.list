@@ -1,0 +1,18 @@
+# Facebook / Meta 补充规则
+# 仅收录 domain-list-community (meta) 中尚未覆盖的官方验证域名与客户端进程
+
+# Meta / Facebook / Instagram / Messenger 官方域名补充（权威 NS 为 *.ns.facebook.com / *.ns.instagram.com）
+DOMAIN-SUFFIX,facebook-dns.com
+DOMAIN-SUFFIX,facebookvirtualassistant.com
+DOMAIN-SUFFIX,fbaddins.com
+DOMAIN-SUFFIX,instagr.am
+DOMAIN-SUFFIX,meta.me
+DOMAIN-SUFFIX,msngr.com
+DOMAIN-SUFFIX,wk.pl
+
+# Meta 家族客户端进程补充
+PROCESS-NAME,com.facebook.katana
+PROCESS-NAME,com.facebook.lite
+PROCESS-NAME,com.facebook.orca
+PROCESS-NAME,com.instagram.android
+PROCESS-NAME,com.instagram.barcelona

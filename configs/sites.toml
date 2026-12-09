@@ -185,7 +185,7 @@ clash_ruleset = "clash/china-max-site-ruleset.yaml"
 [sites.overseas]
 group = "hybrid"
 rule_sets = [
-    "local:Rules/ai.list",
+    "local:Rules/muse.list",
     "local:Rules/cryptocurrency.list",
 
     # ios_rule_script 中未标注外部数据源的规则暂保留
@@ -267,7 +267,7 @@ clash_ruleset = "clash/qihoo-ruleset.yaml"
 [sites.ai]
 group = "hybrid"
 rule_sets = [
-    "local:Rules/ai.list",
+    "local:Rules/muse.list",
 
     # ios_rule_script 中未标注外部数据源的规则暂保留
     "ios_rule_script:rule/Surge/BardAI/BardAI.list",
@@ -561,6 +561,37 @@ list = "list/lan-site.list"
 clash_domain = "clash/lan-domain.yaml"
 clash_domain_mrs = "clash/lan-domain.mrs"
 clash_ruleset = "clash/lan-ruleset.yaml"
+
+[sites.meta]
+group = "meta"
+depends = ["meta-ip"]
+rule_sets = [
+    "local:Rules/meta.list",
+    "local:Rules/muse.list",
+    "local:Rules/whatsapp.list",
+    "generated:surge/meta-ip-ruleset.list",
+]
+geosite = ["meta@all"]
+
+[sites.meta.outputs]
+surge_domain = "surge/meta-domain.list"
+surge_ruleset = "surge/meta-ruleset.list"
+list = "list/meta-site.list"
+clash_domain = "clash/meta-domain.yaml"
+clash_domain_mrs = "clash/meta-domain.mrs"
+clash_ruleset = "clash/meta-ruleset.yaml"
+
+[sites.muse]
+group = "muse"
+rule_sets = ["local:Rules/muse.list"]
+
+[sites.muse.outputs]
+surge_domain = "surge/muse-domain.list"
+surge_ruleset = "surge/muse-ruleset.list"
+list = "list/muse-site.list"
+clash_domain = "clash/muse-domain.yaml"
+clash_domain_mrs = "clash/muse-domain.mrs"
+clash_ruleset = "clash/muse-ruleset.yaml"
 
 [sites.openai]
 group = "openai"

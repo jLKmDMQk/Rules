@@ -19,7 +19,7 @@ class TestConfig(unittest.TestCase):
         self.assertIn("domain-list-community", config.dependencies)
         self.assertIn("ios_rule_script", config.dependencies)
         self.assertEqual(len(config.ip_lists), 4)
-        self.assertEqual(len(config.sites), 23)
+        self.assertEqual(len(config.sites), 25)
         self.assertEqual(config.dns_mapping.output, "surge/local-dns-mapping.sgmodule")
         self.assertEqual(config.dns_mapping.group, "hybrid")
         self.assertEqual(config.sites["china"].group, "hybrid")
@@ -27,6 +27,8 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(config.sites["alibaba"].group, "alibaba")
         self.assertEqual(config.sites["tencent"].group, "tencent")
         self.assertEqual(config.sites["360"].group, "qihoo")
+        self.assertEqual(config.sites["meta"].group, "meta")
+        self.assertEqual(config.sites["muse"].group, "muse")
 
     def test_duplicate_output_path_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
