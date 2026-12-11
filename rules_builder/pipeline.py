@@ -10,7 +10,7 @@ from collections.abc import Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from rules_builder.config import ProjectConfig, SiteConfig, load_config
+from rules_builder.config import ProjectConfig, SiteConfig, StaticAssetConfig, load_config
 from rules_builder.core.geosite import GeositeLoader
 from rules_builder.core.git_deps import ensure_repos
 from rules_builder.core.http import HttpClient
@@ -30,7 +30,7 @@ from rules_builder.core.surge_ruleset import (
     normalize_domain,
     parse_domain_list_lines,
 )
-from rules_builder.emitters import write_artifact, write_binary_artifact
+from rules_builder.emitters import write_artifact, write_binary_artifact, write_bytes_file
 from rules_builder.emitters.domain import (
     render_clash_domain,
     render_clash_ruleset,
@@ -83,6 +83,7 @@ class BuildPipeline:
             *self.config.ip_lists.keys(),
             *self.config.sites.keys(),
             DNS_MAPPING_TARGET,
+            *self.config.static_assets.keys(),
         ]
 
     def resolve_targets(self, requested: Sequence[str] | None) -> set[str]:
@@ -373,8 +374,8 @@ class BuildPipeline:
             name: self.root_dir / dep.path
             for name, dep in self.config.dependencies.items()
         }
-        dlc_dir = repo_dirs["domain-list-community"]
-        geosite_loader = GeositeLoader(dlc_dir / "data")
+        dlc_dir = repo_dirs.get("domain-list-community")
+        geosite_loader = GeositeLoader(dlc_dir / "data") if dlc_dir is not None else None
 
         staging_dir: Path | None = None
         if is_full_build:
@@ -419,6 +420,9 @@ class BuildPipeline:
             selected_sites = {
                 name: site for name, site in self.config.sites.items() if name in selected
             }
+            if selected_sites and geosite_loader is None:
+                raise RuntimeError("站点构建需要配置 domain-list-community 依赖仓库")
+
             remote_urls = sorted(
                 {
                     ref
@@ -446,13 +450,14 @@ class BuildPipeline:
                     cycle = ", ".join(sorted(remaining_sites))
                     raise RuntimeError(f"站点依赖存在环，无法调度：{cycle}")
 
+                assert geosite_loader is not None
                 self._run_concurrent(
                     (
                         f"site:{site.name}",
-                        lambda s=site, d=work_output_dir, mc=mrs_compiler: self._build_site(
+                        lambda s=site, d=work_output_dir, mc=mrs_compiler, gl=geosite_loader: self._build_site(
                             s,
                             work_output_dir=d,
-                            geosite_loader=geosite_loader,
+                            geosite_loader=gl,
                             repo_dirs=repo_dirs,
                             mrs_compiler=mc,
                         ),
@@ -471,6 +476,11 @@ class BuildPipeline:
                     output_dir=work_output_dir,
                 )
 
+            # Phase 4: Static assets (copied verbatim to releases/<format>/<group>/)
+            for name, asset in self.config.static_assets.items():
+                if name in selected:
+                    self._build_static_asset(asset, work_output_dir=work_output_dir)
+
             produced = sum(1 for p in work_output_dir.rglob("*") if p.is_file())
             if produced == 0:
                 raise RuntimeError("构建未产生任何输出文件")
@@ -485,6 +495,30 @@ class BuildPipeline:
         finally:
             if staging_dir is not None and staging_dir.exists():
                 shutil.rmtree(staging_dir)
+
+    def _build_static_asset(
+        self,
+        asset: StaticAssetConfig,
+        *,
+        work_output_dir: Path,
+    ) -> None:
+        for entry in asset.files:
+            src_path = self.root_dir / entry.source
+            data = src_path.read_bytes()
+            write_bytes_file(
+                work_output_dir / "releases" / asset.format / asset.group / entry.output,
+                data,
+            )
+            if asset.mirror_flat:
+                write_bytes_file(
+                    work_output_dir / asset.format / entry.output,
+                    data,
+                )
+        print(
+            f"static:{asset.name}：复制 {len(asset.files)} 个文件至 "
+            f"releases/{asset.format}/{asset.group}/",
+            flush=True,
+        )
 
 
 def validate_project(root_dir: Path, config_dir: Path) -> ProjectConfig:
@@ -515,5 +549,13 @@ def validate_project(root_dir: Path, config_dir: Path) -> ProjectConfig:
             path = root_dir / src.source.removeprefix("local:")
             if not path.is_file():
                 raise FileNotFoundError(f"dns_mapping 引用的本地文件不存在：{path}")
+
+    for asset in config.static_assets.values():
+        for entry in asset.files:
+            path = root_dir / entry.source
+            if not path.is_file():
+                raise FileNotFoundError(
+                    f"assets.{asset.name} 引用的本地文件不存在：{path}"
+                )
 
     return config

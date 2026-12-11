@@ -29,6 +29,15 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(config.sites["360"].group, "qihoo")
         self.assertEqual(config.sites["meta"].group, "meta")
         self.assertEqual(config.sites["muse"].group, "muse")
+        self.assertIn("jd_price", config.static_assets)
+        jd_price = config.static_assets["jd_price"]
+        self.assertEqual(jd_price.format, "surge")
+        self.assertEqual(jd_price.group, "jd_price")
+        self.assertFalse(jd_price.mirror_flat)
+        self.assertEqual(
+            [f.output for f in jd_price.files],
+            ["jd_price.js", "jd_price.sgmodule"],
+        )
 
     def test_duplicate_output_path_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -236,6 +245,68 @@ dns = ["system"]
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "allowed_cctlds"):
+                load_config(cfg, known_providers=frozenset(IP_PROVIDERS))
+
+    def test_static_asset_collision_and_path_validation(self) -> None:
+        base_files = {
+            "dependencies.toml": "[repos]\n",
+            "ip_lists.toml": "[ip_lists]\n",
+            "sites.toml": (
+                "[sites.a]\n"
+                'group = "a"\n'
+                'geosite = ["apple"]\n'
+                "[sites.a.outputs]\n"
+                'list = "list/a.list"\n'
+            ),
+            "dns_mapping.toml": (
+                'group = "hybrid"\n'
+                'output = "surge/dns.sgmodule"\n'
+                'header_name = "Test"\n'
+                'base_file = "Rules/local-dns-mapping.list"\n'
+                "depends = []\n"
+                "[[sources]]\n"
+                'name = "x"\n'
+                'source = "local:Rules/lan.list"\n'
+                'dns = ["system"]\n'
+            ),
+        }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = Path(tmp)
+            for fname, text in base_files.items():
+                (cfg / fname).write_text(text, encoding="utf-8")
+
+            # Target name collision with site "a"
+            (cfg / "static_assets.toml").write_text(
+                "[assets.a]\n"
+                'format = "surge"\n'
+                'group = "demo"\n'
+                'files = [{ source = "Assets/x.js", output = "x.js" }]\n',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "静态产物目标名冲突"):
+                load_config(cfg, known_providers=frozenset(IP_PROVIDERS))
+
+            # Output path collision with dns_mapping release path
+            (cfg / "static_assets.toml").write_text(
+                "[assets.mod]\n"
+                'format = "surge"\n'
+                'group = "hybrid"\n'
+                'files = [{ source = "Assets/dns.sgmodule", output = "dns.sgmodule" }]\n',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "输出路径冲突"):
+                load_config(cfg, known_providers=frozenset(IP_PROVIDERS))
+
+            # Path traversal rejected
+            (cfg / "static_assets.toml").write_text(
+                "[assets.mod]\n"
+                'format = "surge"\n'
+                'group = "demo"\n'
+                'files = [{ source = "../escape.js", output = "x.js" }]\n',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "安全的相对路径"):
                 load_config(cfg, known_providers=frozenset(IP_PROVIDERS))
 
 

@@ -434,6 +434,85 @@ class TestProviders(unittest.TestCase):
         with self.assertRaises(ValueError):
             meta_ip.parse_meta_network("57.0.0.0/8", 32934)
 
+    def test_pipeline_static_assets_build(self) -> None:
+        from rules_builder.config import StaticAssetConfig, StaticAssetFile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Assets/surge/jd_price").mkdir(parents=True)
+            (root / "Assets/surge/jd_price/jd_price.js").write_text("// js\n", encoding="utf-8")
+            (root / "Assets/surge/jd_price/jd_price.sgmodule").write_text(
+                "#!name=Test\n", encoding="utf-8"
+            )
+            (root / "Rules").mkdir()
+            (root / "Rules/base.list").write_text("a = 1.1.1.1", encoding="utf-8")
+
+            cfg = ProjectConfig(
+                dependencies={},
+                ip_lists={},
+                sites={},
+                dns_mapping=DnsMappingConfig(
+                    group="hybrid",
+                    output="surge/local-dns-mapping.sgmodule",
+                    header_name="Test",
+                    base_file="Rules/base.list",
+                    depends=(),
+                    sources=(),
+                ),
+                static_assets={
+                    "jd_price": StaticAssetConfig(
+                        name="jd_price",
+                        format="surge",
+                        group="jd_price",
+                        mirror_flat=False,
+                        files=(
+                            StaticAssetFile(
+                                source="Assets/surge/jd_price/jd_price.js",
+                                output="jd_price.js",
+                            ),
+                            StaticAssetFile(
+                                source="Assets/surge/jd_price/jd_price.sgmodule",
+                                output="jd_price.sgmodule",
+                            ),
+                        ),
+                    ),
+                    "mirrored": StaticAssetConfig(
+                        name="mirrored",
+                        format="surge",
+                        group="demo",
+                        mirror_flat=True,
+                        files=(
+                            StaticAssetFile(
+                                source="Assets/surge/jd_price/jd_price.sgmodule",
+                                output="demo.sgmodule",
+                            ),
+                        ),
+                    ),
+                },
+            )
+
+            out = root / "result"
+            pipeline = BuildPipeline(cfg, root_dir=root, output_dir=out)
+            pipeline.run(targets=["jd_price", "mirrored"], skip_deps=True)
+
+            self.assertEqual(
+                (out / "releases/surge/jd_price/jd_price.js").read_text(encoding="utf-8"),
+                "// js\n",
+            )
+            self.assertEqual(
+                (out / "releases/surge/jd_price/jd_price.sgmodule").read_text(encoding="utf-8"),
+                "#!name=Test\n",
+            )
+            self.assertFalse((out / "surge/jd_price.js").exists())
+            self.assertEqual(
+                (out / "releases/surge/demo/demo.sgmodule").read_text(encoding="utf-8"),
+                "#!name=Test\n",
+            )
+            self.assertEqual(
+                (out / "surge/demo.sgmodule").read_text(encoding="utf-8"),
+                "#!name=Test\n",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -38,6 +38,7 @@ BASE_SOURCE_PREFIXES = (
     "provider:",
 )
 VALID_DNS_SOURCE_PREFIXES = ("local:", "generated:")
+VALID_ASSET_FORMATS = frozenset({"surge", "clash", "list", "routeros", "smartdns"})
 VALID_GROUP_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 VALID_CCTLD_RE = re.compile(r"^[a-z]{2}$")
 
@@ -92,11 +93,27 @@ class DnsMappingConfig:
 
 
 @dataclass(frozen=True)
+class StaticAssetFile:
+    source: str
+    output: str
+
+
+@dataclass(frozen=True)
+class StaticAssetConfig:
+    name: str
+    format: str
+    group: str
+    files: tuple[StaticAssetFile, ...]
+    mirror_flat: bool = False
+
+
+@dataclass(frozen=True)
 class ProjectConfig:
     dependencies: dict[str, RepoDependency]
     ip_lists: dict[str, IpListConfig]
     sites: dict[str, SiteConfig]
     dns_mapping: DnsMappingConfig
+    static_assets: dict[str, StaticAssetConfig] = field(default_factory=dict)
 
 
 def _load_toml(path: Path) -> dict[str, Any]:
@@ -306,14 +323,63 @@ def load_config(config_dir: Path, *, known_providers: frozenset[str] = frozenset
         sources=tuple(dns_sources),
     )
 
+    static_assets: dict[str, StaticAssetConfig] = {}
+    static_assets_path = config_dir / "static_assets.toml"
+    if static_assets_path.is_file():
+        static_data = _load_toml(static_assets_path)
+        assets_raw = static_data.get("assets", {})
+        if not isinstance(assets_raw, dict):
+            raise ValueError("static_assets.toml 缺少 [assets] 表")
+        for name, entry in assets_raw.items():
+            if not isinstance(entry, dict):
+                raise ValueError(f"assets.{name} 必须为表")
+            fmt = entry.get("format")
+            if fmt not in VALID_ASSET_FORMATS:
+                raise ValueError(
+                    f"assets.{name}.format 无效：'{fmt}'，允许：{sorted(VALID_ASSET_FORMATS)}"
+                )
+            group = _validate_group(entry.get("group"), f"assets.{name}")
+            mirror_flat = entry.get("mirror_flat", False)
+            if not isinstance(mirror_flat, bool):
+                raise ValueError(f"assets.{name}.mirror_flat 必须为布尔值")
+            files_raw = entry.get("files")
+            if not isinstance(files_raw, list) or not files_raw:
+                raise ValueError(f"assets.{name}.files 必须为非空文件列表")
+            parsed_files: list[StaticAssetFile] = []
+            for idx, item in enumerate(files_raw):
+                if not isinstance(item, dict):
+                    raise ValueError(f"assets.{name}.files[{idx}] 必须为表")
+                src = _validate_safe_relpath(item.get("source"), f"assets.{name}.files[{idx}].source")
+                out_name = _validate_safe_relpath(
+                    item.get("output"), f"assets.{name}.files[{idx}].output"
+                )
+                parsed_files.append(StaticAssetFile(source=src, output=out_name))
+            static_assets[name] = StaticAssetConfig(
+                name=name,
+                format=fmt,
+                group=group,
+                files=tuple(parsed_files),
+                mirror_flat=mirror_flat,
+            )
+
     config = ProjectConfig(
         dependencies=dependencies,
         ip_lists=ip_lists,
         sites=sites,
         dns_mapping=dns_mapping,
+        static_assets=static_assets,
     )
     validate_cross_references(config, known_providers=known_providers)
     return config
+
+
+def _validate_safe_relpath(raw: Any, ctx: str) -> str:
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError(f"{ctx} 必须为非空相对路径字符串")
+    path = Path(raw)
+    if path.is_absolute() or ".." in path.parts or not path.parts or path.parts == (".",):
+        raise ValueError(f"{ctx} 必须为安全的相对路径：{raw}")
+    return raw
 
 
 def validate_cross_references(
@@ -324,15 +390,18 @@ def validate_cross_references(
     """Validate dependency references and ensure output paths never collide."""
     seen_outputs: dict[str, str] = {}
 
+    def register_exact_output(candidate: str, owner: str) -> None:
+        if candidate in seen_outputs:
+            raise ValueError(
+                f"输出路径冲突：'{candidate}' 同时被 {seen_outputs[candidate]} 与 {owner} 写入"
+            )
+        seen_outputs[candidate] = owner
+
     def register_output(path: str, group: str, owner: str) -> None:
         parts = Path(path).parts
         release_path = str(Path("releases", parts[0], group, *parts[1:]))
         for candidate in (path, release_path):
-            if candidate in seen_outputs:
-                raise ValueError(
-                    f"输出路径冲突：'{candidate}' 同时被 {seen_outputs[candidate]} 与 {owner} 写入"
-                )
-            seen_outputs[candidate] = owner
+            register_exact_output(candidate, owner)
 
     for ip_list in config.ip_lists.values():
         for path in ip_list.outputs.values():
@@ -343,6 +412,19 @@ def validate_cross_references(
             register_output(path, site.group, f"site:{site.name}")
 
     register_output(config.dns_mapping.output, config.dns_mapping.group, "dns_mapping")
+
+    reserved_targets = set(config.sites) | set(config.ip_lists) | set(known_providers) | {"local-dns-mapping"}
+    for asset in config.static_assets.values():
+        if asset.name in reserved_targets:
+            raise ValueError(f"静态产物目标名冲突：'{asset.name}' 已被其他构建目标占用")
+        owner = f"static:{asset.name}"
+        for entry in asset.files:
+            register_exact_output(
+                str(Path("releases", asset.format, asset.group, entry.output)),
+                owner,
+            )
+            if asset.mirror_flat:
+                register_exact_output(str(Path(asset.format, entry.output)), owner)
 
     valid_targets = set(config.sites) | set(config.ip_lists) | set(known_providers)
     if known_providers:

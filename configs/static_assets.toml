@@ -1,0 +1,10 @@
+# 静态产物配置：直接归档发布至 releases/<format>/<group>/ 目录（可选 mirror_flat 镜像到旧扁平分支）
+
+[assets.jd_price]
+format = "surge"
+group = "jd_price"
+mirror_flat = false
+files = [
+    { source = "Assets/surge/jd_price/jd_price.js", output = "jd_price.js" },
+    { source = "Assets/surge/jd_price/jd_price.sgmodule", output = "jd_price.sgmodule" },
+]

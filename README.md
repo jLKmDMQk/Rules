@@ -40,6 +40,7 @@ releases/
 │   ├── tencent/      # tencent-domain.list, tencent-ruleset.list
 │   ├── lan/          # lan-domain.list, lan-ruleset.list, lan-ip-ruleset.list
 │   ├── meta/         # meta-domain.list, meta-ruleset.list, meta-ip-ruleset.list
+│   ├── jd_price/     # jd_price.js, jd_price.sgmodule（京东历史比价 Surge 模块与脚本）
 │   ├── hybrid/       # china-site / china-max-site / china-ip / overseas-site / ai / cryptocurrency / porn / local-dns-mapping.sgmodule
 │   └── ...           # apns, apple, baidu, bilibili, bytedance, cloudflare, muse, openai, qihoo, speedtest, whatsapp
 ├── clash/            # 同上：<group>/*-domain.{yaml,mrs}、*-ruleset.yaml、*-ip.{yaml,mrs}、*-ip-ruleset.yaml（含 hybrid/always-real-ip-*）
@@ -62,6 +63,7 @@ releases/
 
 - Surge Google 规则集：`https://cdn.jsdelivr.net/gh/jLKmDMQk/Rules@releases/surge/google/google-ruleset.list`
 - Surge Telegram 新加坡 DC5 IP：`https://cdn.jsdelivr.net/gh/jLKmDMQk/Rules@releases/surge/telegram/telegram-sg-ip-ruleset.list`
+- Surge 京东历史比价模块：`https://raw.githubusercontent.com/jLKmDMQk/Rules/releases/surge/jd_price/jd_price.sgmodule`
 - Mihomo Overseas 域名集（MRS）：`https://cdn.jsdelivr.net/gh/jLKmDMQk/Rules@releases/clash/hybrid/overseas-site-domain.mrs`
 - Mihomo Google 综合规则集（classical）：`https://cdn.jsdelivr.net/gh/jLKmDMQk/Rules@releases/clash/google/google-ruleset.yaml`
 - Mihomo Always Real IP（MRS，适用于 `fake-ip-filter`）：`https://cdn.jsdelivr.net/gh/jLKmDMQk/Rules@releases/clash/hybrid/always-real-ip-domain.mrs`
@@ -96,21 +98,24 @@ releases/
 - **国际服务**：`ai`、`anthropic`、`apns`、`apple`、`cloudflare`、`cryptocurrency`、`google`、`meta`（Facebook / Meta 全家桶）、`muse`（Meta Muse）、`openai`、`porn`、`speedtest`、`telegram`、`whatsapp`
 - **国内服务**：`360`（产物前缀 `qihoo`）、`alibaba`、`baidu`、`bilibili`、`bytedance`、`tencent`
 
-### 4. 派生模块（`configs/dns_mapping.toml`）
+### 4. 派生模块与静态产物（`configs/dns_mapping.toml` / `configs/static_assets.toml`）
 
 - `local-dns-mapping`：聚合国内主流大厂域名与局域网域名，生成 `surge/local-dns-mapping.sgmodule`。
+- `jd_price`：京东商品详情页历史比价 Surge 专用优化脚本与模块，归档至 `releases` 分支 `surge/jd_price/{jd_price.js,jd_price.sgmodule}`。
 
 ## 项目结构
 
 ```text
 .
 ├── .github/workflows/job.yaml   # CI：PR 测试校验 + 定时/推送构建、多分支发布与 CDN 刷新
+├── Assets/                      # 静态产物源文件（脚本、Surge 模块等，归档至 releases 分支）
 ├── Rules/                       # 手工维护的补充规则（直接本地读取）
 ├── configs/
 │   ├── dependencies.toml        # 上游 Git 依赖仓库
 │   ├── sites.toml               # 25 个站点规则集声明
 │   ├── ip_lists.toml            # 声明式 IP 列表任务
-│   └── dns_mapping.toml         # Local DNS Mapping 模块配置
+│   ├── dns_mapping.toml         # Local DNS Mapping 模块配置
+│   └── static_assets.toml       # 静态产物归档发布配置
 ├── rules_builder/
 │   ├── cli.py                   # CLI 入口
 │   ├── config.py                # TOML 配置加载与严格校验

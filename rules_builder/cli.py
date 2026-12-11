@@ -90,7 +90,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"配置校验通过：{len(config.dependencies)} 个依赖仓库，"
             f"{len(IP_PROVIDERS)} 个动态 Provider，"
             f"{len(config.ip_lists)} 个声明式 IP 列表，"
-            f"{len(config.sites)} 个站点规则集，1 个 DNS 映射模块。"
+            f"{len(config.sites)} 个站点规则集，1 个 DNS 映射模块，"
+            f"{len(config.static_assets)} 个静态产物组。"
         )
         return 0
 
@@ -106,6 +107,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"  - {name}")
         print("Derived Modules:")
         print(f"  - {DNS_MAPPING_TARGET}")
+        if config.static_assets:
+            print("Static Assets:")
+            for name in config.static_assets:
+                print(f"  - {name}")
         return 0
 
     if args.command == "build":
