@@ -9,7 +9,8 @@ on:
     branches:
       - master
   schedule:
-    - cron: "0 16 * * *"
+    # 每日北京时间 03:37（UTC 19:37），避开整点与主要时区午夜高峰
+    - cron: "37 19 * * *"
 
 permissions:
   contents: read
