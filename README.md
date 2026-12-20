@@ -1,5 +1,7 @@
 # Rules
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 基于纯 Python（零第三方依赖）与 TOML 声明式配置构建的个人网络分流规则集仓库。通过 GitHub Actions 每日定时拉取权威官方数据源与上游社区规则，自动去重、合并 CIDR 并输出至各客户端专属分支。
 
 ## 特性
@@ -124,6 +126,7 @@ releases/
 │   ├── emitters/                # 各客户端格式输出器
 │   └── providers/               # 动态官方 IP / DNS 区域抓取器
 ├── tests/                       # 标准库 unittest 单元测试
+├── LICENSE                      # MIT + NO CLAUDE License (MITNC-1.0)
 └── pyproject.toml
 ```
 
@@ -204,3 +207,9 @@ clash_ruleset = "clash/example-ruleset.yaml"
 - [gaoyifan/china-operator-ip](https://github.com/gaoyifan/china-operator-ip)
 - [blackmatrix7/ios_rule_script](https://github.com/blackmatrix7/ios_rule_script)（已归档，仅少量未标注外部上游的规则仍保留引用）
 - 以及 Anthropic、OpenAI、Apple、Cloudflare、Google、IANA、Telegram / RIPEstat、GitHub、Microsoft 365 等官方数据源与社区维护规则列表。
+
+## 许可证
+
+本仓库的原创代码、配置与自维护规则采用 [MIT + NO CLAUDE License (`MITNC-1.0`)](LICENSE)（SPDX：`LicenseRef-MITNC-1.0`，源自 [the-shop/mitnc](https://github.com/the-shop/mitnc)）。
+
+> 引用自上游第三方项目的数据源、规则集及改编脚本（如 `Assets/surge/jd_price/jd_price.js`）仍受其各自原有许可协议与版权声明约束。
