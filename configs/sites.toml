@@ -90,7 +90,6 @@ rule_sets = [
     "lm_firefly:Domestic-Services/PPTV.list",
     "lm_firefly:Domestic-Services/PingAn.list",
     "lm_firefly:Domestic-Services/QiNiuYun.list",
-    "lm_firefly:Domestic-Services/Qihoo360.list",
     "lm_firefly:Domestic-Services/SF-Express.list",
     "lm_firefly:Domestic-Services/SMZDM.list",
     "lm_firefly:Domestic-Services/Sina.list",
@@ -252,7 +251,6 @@ group = "qihoo"
 rule_sets = [
     "acl4ssr:Clash/Ruleset/360.list",
     "lm_firefly:Domestic-Services/360.list",
-    "lm_firefly:Domestic-Services/Qihoo360.list",
 ]
 geosite = ["qihoo360"]
 
