@@ -1,0 +1,11 @@
+# rule-provider 使用 behavior: domain
+payload:
+  - "+.courier-push-apple.com.akadns.net"
+  - "+.courier-sandbox-push-apple.com.akadns.net"
+  - "+.courier2-push-apple.com.akadns.net"
+  - "+.courier2-sandbox-push-apple.com.akadns.net"
+  - "+.push-apple.com.akadns.net"
+  - "+.push.apple.com"
+  - "+.push.apple.com.edgekey.net"
+  - "+.push.apple.com.edgesuite.net"
+  - "+.push.v.aaplimg.com"
