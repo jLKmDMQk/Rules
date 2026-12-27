@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -161,7 +162,9 @@ def run(
     output_dir: Path,
     *,
     mrs_compiler: MrsCompiler | None = None,
+    repo_dirs: Mapping[str, Path] | None = None,
 ) -> None:
+    del repo_dirs
     v4_nets, v6_nets = collect_apns_networks(http)
     write_standard_ip_bundle(
         output_dir,

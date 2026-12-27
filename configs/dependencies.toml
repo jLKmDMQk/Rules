@@ -1,5 +1,6 @@
-# Upstream Git repositories cloned shallowly before building rulesets.
-# Any repo key defined here can be referenced in configs/sites.toml as `<repo_name>:<relative_path>`.
+# Upstream Git repositories cloned shallowly (or sparsely) before building rulesets.
+# Any repo key defined here can be referenced in configs/sites.toml and configs/ip_lists.toml
+# as `<repo_name>:<relative_path>`.
 
 [repos.domain-list-community]
 url = "https://github.com/v2fly/domain-list-community.git"
@@ -16,3 +17,50 @@ path = "dependence/ACL4SSR"
 [repos.lm_firefly]
 url = "https://github.com/LM-Firefly/Rules.git"
 path = "dependence/LM-Firefly-Rules"
+
+[repos.loyalsoldier]
+url = "https://github.com/Loyalsoldier/surge-rules.git"
+branch = "release"
+path = "dependence/surge-rules"
+
+[repos.china_operator_ip]
+url = "https://github.com/gaoyifan/china-operator-ip.git"
+branch = "ip-lists"
+path = "dependence/china-operator-ip"
+
+[repos.dler_io]
+url = "https://github.com/dler-io/Rules.git"
+branch = "main"
+path = "dependence/dler-io-Rules"
+
+[repos.sve1r]
+url = "https://github.com/sve1r/Rules-For-Quantumult-X.git"
+branch = "main"
+path = "dependence/sve1r-Rules-For-Quantumult-X"
+
+[repos.stricklandf]
+url = "https://github.com/StricklandF/Filter.git"
+branch = "main"
+path = "dependence/StricklandF-Filter"
+
+[repos.geq1an]
+url = "https://github.com/GeQ1an/Rules.git"
+branch = "master"
+path = "dependence/GeQ1an-Rules"
+
+[repos.hackl0us]
+url = "https://github.com/Hackl0us/SS-Rule-Snippet.git"
+branch = "main"
+path = "dependence/SS-Rule-Snippet"
+
+[repos.zqzess]
+url = "https://github.com/zqzess/rule_for_quantumultX.git"
+branch = "master"
+path = "dependence/zqzess-rule_for_quantumultX"
+sparse_paths = ["QuantumultX/rules/Apple.list"]
+
+[repos.botocore]
+url = "https://github.com/boto/botocore.git"
+branch = "develop"
+path = "dependence/botocore"
+sparse_paths = ["botocore/data/partitions.json"]

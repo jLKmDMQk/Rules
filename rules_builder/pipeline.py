@@ -38,7 +38,13 @@ from rules_builder.emitters.domain import (
     render_surge_domain_set,
     render_surge_ruleset,
 )
-from rules_builder.providers import IP_PROVIDERS, MRS_IP_PROVIDERS, RULE_SOURCE_PROVIDERS
+from rules_builder.providers import (
+    IP_PROVIDERS,
+    MRS_IP_PROVIDERS,
+    PROVIDER_REQUIRED_REPOS,
+    RULE_SOURCE_PROVIDERS,
+)
+from rules_builder.providers.ai_ip import BOTOCORE_PARTITIONS_RELPATH
 from rules_builder.providers.dns_mapping import build_dns_mapping
 from rules_builder.providers.operator_ip import build_ip_list
 
@@ -115,6 +121,15 @@ class BuildPipeline:
         needed: set[str] = set()
         repo_names = tuple(self.config.dependencies)
         for name in selected:
+            for req_repo in PROVIDER_REQUIRED_REPOS.get(name, ()):
+                if req_repo in self.config.dependencies:
+                    needed.add(req_repo)
+            ip_cfg = self.config.ip_lists.get(name)
+            if ip_cfg is not None:
+                for repo_name in repo_names:
+                    if ip_cfg.source.startswith(f"{repo_name}:"):
+                        needed.add(repo_name)
+                        break
             site = self.config.sites.get(name)
             if site is None:
                 continue
@@ -399,8 +414,8 @@ class BuildPipeline:
                     phase1_tasks.append(
                         (
                             name,
-                            lambda f=fn, d=work_output_dir, mc=mrs_compiler: f(
-                                self.http, d, mrs_compiler=mc
+                            lambda f=fn, d=work_output_dir, mc=mrs_compiler, rd=repo_dirs: f(
+                                self.http, d, mrs_compiler=mc, repo_dirs=rd
                             ),
                         )
                     )
@@ -409,8 +424,13 @@ class BuildPipeline:
                     phase1_tasks.append(
                         (
                             name,
-                            lambda c=cfg, d=work_output_dir, mc=mrs_compiler: build_ip_list(
-                                c, self.http, d, mrs_compiler=mc
+                            lambda c=cfg, d=work_output_dir, mc=mrs_compiler, rd=repo_dirs: build_ip_list(
+                                c,
+                                self.http,
+                                d,
+                                root_dir=self.root_dir,
+                                repo_dirs=rd,
+                                mrs_compiler=mc,
                             ),
                         )
                     )
@@ -525,6 +545,25 @@ def validate_project(root_dir: Path, config_dir: Path) -> ProjectConfig:
     """Load and validate all TOML configs and verify local file references exist."""
     known_providers = frozenset(IP_PROVIDERS)
     config = load_config(config_dir, known_providers=known_providers)
+
+    for ip_list in config.ip_lists.values():
+        if ip_list.source.startswith("local:"):
+            path = root_dir / ip_list.source.removeprefix("local:")
+            if not path.is_file():
+                raise FileNotFoundError(
+                    f"ip_lists.{ip_list.name} 引用的本地文件不存在：{path}"
+                )
+
+    botocore_dep = config.dependencies.get("botocore")
+    if botocore_dep is not None and botocore_dep.sparse_paths:
+        if not any(
+            BOTOCORE_PARTITIONS_RELPATH == sp.rstrip("/")
+            or BOTOCORE_PARTITIONS_RELPATH.startswith(f"{sp.rstrip('/')}/")
+            for sp in botocore_dep.sparse_paths
+        ):
+            raise ValueError(
+                f"ai-ip 所需的 '{BOTOCORE_PARTITIONS_RELPATH}' 未包含在 repos.botocore.sparse_paths 中"
+            )
 
     for site in config.sites.values():
         for ref in (*site.rule_sets, *site.domain_lists):

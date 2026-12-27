@@ -257,7 +257,7 @@ class TestProviders(unittest.TestCase):
             cfg = IpListConfig(
                 name="china-ip",
                 group="hybrid",
-                url="https://example.invalid/cncidr.txt",
+                source="https://example.invalid/cncidr.txt",
                 format="surge_csv",
                 address_list="china-ip-list",
                 outputs={
@@ -295,6 +295,75 @@ class TestProviders(unittest.TestCase):
                 (out / "routeros/china-ip-list.rsc").read_text(encoding="utf-8"),
                 (out / "releases/routeros/hybrid/china-ip-list.rsc").read_text(encoding="utf-8"),
             )
+
+            # Repo-backed IP list source must read locally without HTTP calls.
+            repo_dir = out / "repo_china_op"
+            repo_dir.mkdir()
+            (repo_dir / "unicom.txt").write_text("1.1.8.0/24\n", encoding="utf-8")
+            repo_cfg = IpListConfig(
+                name="unicom_cnc-ip",
+                group="unicom",
+                source="china_operator_ip:unicom.txt",
+                format="plain",
+                address_list="unicom_cnc-ip-list",
+                outputs={"routeros": "routeros/unicom_cnc-ip-list.rsc"},
+            )
+            operator_ip.build_ip_list(
+                repo_cfg,
+                fake,  # type: ignore[arg-type]
+                out,
+                repo_dirs={"china_operator_ip": repo_dir},
+            )
+            self.assertIn(
+                "add address=1.1.8.0/24 disabled=no list=unicom_cnc-ip-list",
+                (out / "routeros/unicom_cnc-ip-list.rsc").read_text(encoding="utf-8"),
+            )
+
+    def test_ai_ip_reads_local_botocore_partitions(self) -> None:
+        from rules_builder.providers import ai_ip
+
+        class FakeAiHttp:
+            def fetch_text(self, url: str, **_kwargs: object) -> str:
+                assert url == ai_ip.ANTHROPIC_DOCS_URL
+                return (
+                    "## Inbound IP addresses\n"
+                    "### IPv4\n"
+                    "- `160.79.104.0/23`\n"
+                    "### IPv6\n"
+                    "- `2607:6bc0::/48`\n"
+                    "## Outbound IP addresses\n"
+                    "### IPv4\n"
+                    "- `160.79.104.0/23`\n"
+                    "### IPv6\n"
+                    "- `2607:6bc0::/48`\n"
+                    "Endpoint: `aws-{region}.anthropic.com`\n"
+                )
+
+            def fetch_json(self, url: str, **_kwargs: object) -> object:
+                if url == ai_ip.AWS_IP_RANGES_URL:
+                    return {
+                        "prefixes": [{"region": "us-east-1"}, {"region": "cn-north-1"}],
+                        "ipv6_prefixes": [],
+                    }
+                raise AssertionError(f"Should not fetch remote partitions.json: {url}")
+
+            def resolve_doh(self, hostname: str, **_kwargs: object) -> tuple[set[ipaddress.IPv4Address], set[ipaddress.IPv6Address]]:
+                self.assert_host = hostname
+                return {ipaddress.IPv4Address("52.1.2.3")}, set()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            partitions_file = Path(tmp) / "botocore/data/partitions.json"
+            partitions_file.parent.mkdir(parents=True)
+            partitions_file.write_text(
+                '{"partitions": [{"id": "aws", "regionRegex": "^(us|eu|ap)-[a-z]+-[0-9]+$"}]}',
+                encoding="utf-8",
+            )
+            nets = ai_ip.anthropic_networks(
+                FakeAiHttp(),  # type: ignore[arg-type]
+                partitions_path=partitions_file,
+            )
+            self.assertIn(ipaddress.IPv4Network("52.1.2.3/32"), nets)
+            self.assertIn(ipaddress.IPv4Network("160.79.104.0/23"), nets)
 
     def test_pipeline_site_to_site_dag_ordering(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

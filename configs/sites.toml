@@ -8,9 +8,8 @@
 # Source prefixes:
 #   local:<path>            - file relative to repository root (e.g. Rules/google.list)
 #   generated:<path>        - file produced by an earlier pipeline stage under output dir
-#   acl4ssr:<path>          - file inside dependence/ACL4SSR (ACL4SSR/ACL4SSR)
-#   lm_firefly:<path>       - file inside dependence/LM-Firefly-Rules (LM-Firefly/Rules)
-#   ios_rule_script:<path>  - file inside dependence/ios_rule_script (only for rules without external upstreams)
+#   <repo_name>:<path>      - file inside a shallow/sparse clone declared in configs/dependencies.toml
+#                             (e.g. acl4ssr:, lm_firefly:, loyalsoldier:, dler_io:, sve1r:, stricklandf:, geq1an:, hackl0us:, zqzess:, ios_rule_script:)
 #   provider:<name>         - dynamic in-memory rule source (e.g. iana-lan-zones)
 #   http(s)://<url>         - remote URL (supports Surge, Quantumult X, Clash classical/domain/ipcidr YAML)
 
@@ -111,8 +110,8 @@ rule_sets = [
     "lm_firefly:Special/XunLei.list",
 
     # dler-io / sve1r 原始上游
-    "https://raw.githubusercontent.com/dler-io/Rules/main/Clash/Provider/Douyin.yaml",
-    "https://raw.githubusercontent.com/sve1r/Rules-For-Quantumult-X/main/Rules/Media/Domestic/iQiyi.list",
+    "dler_io:Clash/Provider/Douyin.yaml",
+    "sve1r:Rules/Media/Domestic/iQiyi.list",
 ]
 geosite = ["geolocation-cn"]
 excluded_geosite = [
@@ -149,7 +148,7 @@ group = "hybrid"
 depends = ["china"]
 domain_lists = [
     "generated:surge/china-site-domain.list",
-    "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/direct.txt",
+    "loyalsoldier:direct.txt",
 ]
 geosite = ["geolocation-cn"]
 excluded_geosite = [
@@ -200,15 +199,15 @@ rule_sets = [
     "acl4ssr:Clash/Ruleset/Porn.list",
     "lm_firefly:PROXY/Porn.list",
 
-    "https://raw.githubusercontent.com/StricklandF/Filter/main/Binance.list",
-    "https://raw.githubusercontent.com/StricklandF/Filter/main/CBWallet.list",
-    "https://raw.githubusercontent.com/StricklandF/Filter/main/Crypto.list",
-    "https://raw.githubusercontent.com/StricklandF/Filter/main/Kraken.list",
-    "https://raw.githubusercontent.com/StricklandF/Filter/main/MEXC.list",
-    "https://raw.githubusercontent.com/StricklandF/Filter/main/TrustWallet.list",
+    "stricklandf:Binance.list",
+    "stricklandf:CBWallet.list",
+    "stricklandf:Crypto.list",
+    "stricklandf:Kraken.list",
+    "stricklandf:MEXC.list",
+    "stricklandf:TrustWallet.list",
     "https://ruleset.skk.moe/List/non_ip/ai.conf",
 ]
-domain_lists = ["https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/gfw.txt"]
+domain_lists = ["loyalsoldier:gfw.txt"]
 geosite = [
     "category-ai-!cn@!cn",
     "category-browser-!cn@!cn",
@@ -364,13 +363,13 @@ rule_sets = [
     "lm_firefly:Apple/AppleHardware.list",
     "lm_firefly:Apple/AppleMedia.list",
 
-    "https://raw.githubusercontent.com/GeQ1an/Rules/master/QuantumultX/Filter/Apple.list",
-    "https://raw.githubusercontent.com/Hackl0us/SS-Rule-Snippet/main/Rulesets/Surge/Basic/Apple-proxy.list",
-    "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/ruleset/apple.txt",
-    "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/ruleset/icloud.txt",
-    "https://raw.githubusercontent.com/dler-io/Rules/main/Clash/Provider/Apple.yaml",
-    "https://raw.githubusercontent.com/sve1r/Rules-For-Quantumult-X/main/Rules/Services/Apple.list",
-    "https://raw.githubusercontent.com/zqzess/rule_for_quantumultX/master/QuantumultX/rules/Apple.list",
+    "geq1an:QuantumultX/Filter/Apple.list",
+    "hackl0us:Rulesets/Surge/Basic/Apple-proxy.list",
+    "loyalsoldier:ruleset/apple.txt",
+    "loyalsoldier:ruleset/icloud.txt",
+    "dler_io:Clash/Provider/Apple.yaml",
+    "sve1r:Rules/Services/Apple.list",
+    "zqzess:QuantumultX/rules/Apple.list",
 ]
 geosite = ["apple"]
 
@@ -415,7 +414,7 @@ group = "bytedance"
 rule_sets = [
     "acl4ssr:Clash/Ruleset/ByteDance.list",
     "lm_firefly:Domestic-Services/ByteDance.list",
-    "https://raw.githubusercontent.com/dler-io/Rules/main/Clash/Provider/Douyin.yaml",
+    "dler_io:Clash/Provider/Douyin.yaml",
 ]
 geosite = ["bytedance"]
 excluded_geosite = [
@@ -479,12 +478,12 @@ rule_sets = [
     "acl4ssr:Clash/Ruleset/Crypto.list",
     "lm_firefly:Domestic-Services/8btc.list",
 
-    "https://raw.githubusercontent.com/StricklandF/Filter/main/Binance.list",
-    "https://raw.githubusercontent.com/StricklandF/Filter/main/CBWallet.list",
-    "https://raw.githubusercontent.com/StricklandF/Filter/main/Crypto.list",
-    "https://raw.githubusercontent.com/StricklandF/Filter/main/Kraken.list",
-    "https://raw.githubusercontent.com/StricklandF/Filter/main/MEXC.list",
-    "https://raw.githubusercontent.com/StricklandF/Filter/main/TrustWallet.list",
+    "stricklandf:Binance.list",
+    "stricklandf:CBWallet.list",
+    "stricklandf:Crypto.list",
+    "stricklandf:Kraken.list",
+    "stricklandf:MEXC.list",
+    "stricklandf:TrustWallet.list",
 ]
 geosite = ["category-cryptocurrency@all"]
 
@@ -519,14 +518,14 @@ rule_sets = [
     "lm_firefly:Global-Services/YouTube.list",
     "lm_firefly:PROXY/Google.list",
 
-    "https://raw.githubusercontent.com/GeQ1an/Rules/master/QuantumultX/Filter/Optional/YouTube.list",
-    "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/ruleset/google.txt",
-    "https://raw.githubusercontent.com/dler-io/Rules/main/Clash/Provider/Google%20FCM.yaml",
-    "https://raw.githubusercontent.com/dler-io/Rules/main/Surge/Surge%203/Provider/Google%20FCM.list",
-    "https://raw.githubusercontent.com/dler-io/Rules/main/Surge/Surge%203/Provider/Media/YouTube.list",
-    "https://raw.githubusercontent.com/dler-io/Rules/main/Surge/Surge%203/Provider/Media/YouTube%20Music.list",
-    "https://raw.githubusercontent.com/sve1r/Rules-For-Quantumult-X/main/Rules/Services/Google.list",
-    "https://raw.githubusercontent.com/sve1r/Rules-For-Quantumult-X/main/Rules/Media/Foreign/YouTube.list",
+    "geq1an:QuantumultX/Filter/Optional/YouTube.list",
+    "loyalsoldier:ruleset/google.txt",
+    "dler_io:Clash/Provider/Google FCM.yaml",
+    "dler_io:Surge/Surge 3/Provider/Google FCM.list",
+    "dler_io:Surge/Surge 3/Provider/Media/YouTube.list",
+    "dler_io:Surge/Surge 3/Provider/Media/YouTube Music.list",
+    "sve1r:Rules/Services/Google.list",
+    "sve1r:Rules/Media/Foreign/YouTube.list",
 ]
 domain_lists = ["https://www.google.com/supported_domains"]
 geosite = [
@@ -627,8 +626,8 @@ clash_ruleset = "clash/porn-site-ruleset.yaml"
 [sites.speedtest]
 group = "speedtest"
 rule_sets = [
-    "https://raw.githubusercontent.com/GeQ1an/Rules/master/QuantumultX/Filter/Speedtest.list",
-    "https://raw.githubusercontent.com/dler-io/Rules/main/Clash/Provider/Speedtest.yaml",
+    "geq1an:QuantumultX/Filter/Speedtest.list",
+    "dler_io:Clash/Provider/Speedtest.yaml",
 ]
 geosite = ["speedtest"]
 

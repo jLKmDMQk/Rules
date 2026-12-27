@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ipaddress
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TypeVar
@@ -217,7 +218,9 @@ def run(
     output_dir: Path,
     *,
     mrs_compiler: MrsCompiler | None = None,
+    repo_dirs: Mapping[str, Path] | None = None,
 ) -> None:
+    del repo_dirs
     (all_v4, all_v6), regional_v4, regional_v6 = collect_telegram_networks(http)
     all_asns = tuple(asn for _, asn, _ in TELEGRAM_REGIONS)
 

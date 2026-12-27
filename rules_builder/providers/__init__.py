@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Protocol
 
@@ -29,6 +29,7 @@ class IpProviderFunc(Protocol):
         output_dir: Path,
         *,
         mrs_compiler: MrsCompiler | None = None,
+        repo_dirs: Mapping[str, Path] | None = None,
     ) -> None: ...
 
 
@@ -51,6 +52,11 @@ IP_PROVIDERS: dict[str, IpProviderFunc] = {
 MRS_IP_PROVIDERS: frozenset[str] = frozenset(
     {"ai-ip", "apns-ip", "cloudflare-ip", "google-ip", "lan-ip", "meta-ip", "telegram-ip"}
 )
+
+# Upstream dependency repositories required by specific dynamic IP providers.
+PROVIDER_REQUIRED_REPOS: dict[str, tuple[str, ...]] = {
+    "ai-ip": ("botocore",),
+}
 
 # Dynamic in-memory rule-set sources referenced via `provider:<name>` in sites.toml.
 RULE_SOURCE_PROVIDERS: dict[str, RuleSourceProviderFunc] = {
