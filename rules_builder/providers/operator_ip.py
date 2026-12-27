@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import ipaddress
 from pathlib import Path
 
@@ -44,18 +45,47 @@ def _cidrs_to_classical_rules(cidrs: list[str]) -> list[str]:
     return rules
 
 
+def _load_ip_list_text(
+    source: str,
+    http: HttpClient,
+    *,
+    root_dir: Path | None = None,
+    repo_dirs: Mapping[str, Path] | None = None,
+) -> str:
+    if source.startswith(("http://", "https://")):
+        return http.fetch_text(source)
+    if source.startswith("local:"):
+        if root_dir is None:
+            raise ValueError(f"读取本地 IP 列表需要提供 root_dir：{source}")
+        path = root_dir / source.removeprefix("local:")
+        return path.read_text(encoding="utf-8", errors="replace")
+    if ":" in source:
+        repo_name, rel_path = source.split(":", 1)
+        if repo_dirs is not None and repo_name in repo_dirs:
+            path = repo_dirs[repo_name] / rel_path
+            return path.read_text(encoding="utf-8", errors="replace")
+    raise ValueError(f"不支持的 IP 列表数据源引用：{source}")
+
+
 def build_ip_list(
     config: IpListConfig,
     http: HttpClient,
     output_dir: Path,
     *,
+    root_dir: Path | None = None,
+    repo_dirs: Mapping[str, Path] | None = None,
     mrs_compiler: MrsCompiler | None = None,
 ) -> None:
-    """Fetch a remote IP list and write all configured output formats."""
-    raw_text = http.fetch_text(config.url)
+    """Fetch or read an IP list source and write all configured output formats."""
+    raw_text = _load_ip_list_text(
+        config.source,
+        http,
+        root_dir=root_dir,
+        repo_dirs=repo_dirs,
+    )
     cidrs = parse_cidrs(raw_text, config.format)
     if not cidrs:
-        raise ValueError(f"IP 列表 {config.name} 解析结果为空：{config.url}")
+        raise ValueError(f"IP 列表 {config.name} 解析结果为空：{config.source}")
 
     clash_ipcidr_yaml: str | None = None
     for fmt_key, rel_path in config.outputs.items():

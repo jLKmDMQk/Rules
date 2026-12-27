@@ -309,6 +309,75 @@ dns = ["system"]
             with self.assertRaisesRegex(ValueError, "安全的相对路径"):
                 load_config(cfg, known_providers=frozenset(IP_PROVIDERS))
 
+    def test_repo_sparse_paths_coverage_and_ip_list_source_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = Path(tmp)
+            (cfg / "dependencies.toml").write_text(
+                "[repos.demo]\n"
+                'url = "https://github.com/example/demo.git"\n'
+                'branch = "release"\n'
+                'path = "dependence/demo"\n'
+                'sparse_paths = ["allowed/a.list"]\n',
+                encoding="utf-8",
+            )
+            (cfg / "ip_lists.toml").write_text(
+                "[ip_lists.demo-ip]\n"
+                'group = "demo"\n'
+                'source = "demo:allowed/a.list"\n'
+                'format = "plain"\n'
+                'address_list = "demo-ip"\n'
+                "[ip_lists.demo-ip.outputs]\n"
+                'routeros = "routeros/demo.rsc"\n',
+                encoding="utf-8",
+            )
+            (cfg / "sites.toml").write_text(
+                "[sites.a]\n"
+                'group = "a"\n'
+                'rule_sets = ["demo:allowed/a.list"]\n'
+                "[sites.a.outputs]\n"
+                'list = "list/a.list"\n',
+                encoding="utf-8",
+            )
+            (cfg / "dns_mapping.toml").write_text(
+                'group = "hybrid"\n'
+                'output = "surge/dns.sgmodule"\n'
+                'header_name = "Test"\n'
+                'base_file = "Rules/local-dns-mapping.list"\n'
+                "depends = []\n"
+                "[[sources]]\n"
+                'name = "x"\n'
+                'source = "local:Rules/lan.list"\n'
+                'dns = ["system"]\n',
+                encoding="utf-8",
+            )
+            loaded = load_config(cfg, known_providers=frozenset(IP_PROVIDERS))
+            self.assertEqual(loaded.dependencies["demo"].branch, "release")
+            self.assertEqual(loaded.dependencies["demo"].sparse_paths, ("allowed/a.list",))
+            self.assertEqual(loaded.ip_lists["demo-ip"].source, "demo:allowed/a.list")
+
+            # Uncovered sparse path rejected
+            (cfg / "sites.toml").write_text(
+                "[sites.a]\n"
+                'group = "a"\n'
+                'rule_sets = ["demo:other/b.list"]\n'
+                "[sites.a.outputs]\n"
+                'list = "list/a.list"\n',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "sparse_paths"):
+                load_config(cfg, known_providers=frozenset(IP_PROVIDERS))
+
+            # Invalid branch starting with '-' rejected
+            (cfg / "dependencies.toml").write_text(
+                "[repos.demo]\n"
+                'url = "https://github.com/example/demo.git"\n'
+                'branch = "--upload-pack=evil"\n'
+                'path = "dependence/demo"\n',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "branch 无效"):
+                load_config(cfg, known_providers=frozenset(IP_PROVIDERS))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import ipaddress
+import json
 import re
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -14,6 +16,7 @@ from rules_builder.emitters.ip import write_standard_ip_bundle
 
 ANTHROPIC_DOCS_URL = "https://platform.claude.com/docs/en/api/ip-addresses.md"
 AWS_IP_RANGES_URL = "https://ip-ranges.amazonaws.com/ip-ranges.json"
+BOTOCORE_PARTITIONS_RELPATH = "botocore/data/partitions.json"
 BOTOCORE_PARTITIONS_URL = (
     "https://raw.githubusercontent.com/boto/botocore/develop/botocore/data/partitions.json"
 )
@@ -31,7 +34,11 @@ def _resolve_aws_endpoint(http: HttpClient, hostname: str) -> set[IPNetwork]:
     return networks
 
 
-def anthropic_networks(http: HttpClient) -> set[IPNetwork]:
+def anthropic_networks(
+    http: HttpClient,
+    *,
+    partitions_path: Path | None = None,
+) -> set[IPNetwork]:
     page = http.fetch_text(ANTHROPIC_DOCS_URL)
     networks: set[IPNetwork] = set()
 
@@ -59,7 +66,10 @@ def anthropic_networks(http: HttpClient) -> set[IPNetwork]:
 
     # AWS 发布的 IP 数据提供当前区域，SDK 分区元数据界定商用区域。
     aws_ranges = http.fetch_json(AWS_IP_RANGES_URL)
-    partitions = http.fetch_json(BOTOCORE_PARTITIONS_URL)
+    if partitions_path is not None:
+        partitions = json.loads(partitions_path.read_text(encoding="utf-8"))
+    else:
+        partitions = http.fetch_json(BOTOCORE_PARTITIONS_URL)
     partition = next(item for item in partitions["partitions"] if item["id"] == "aws")
     regions = sorted(
         {
@@ -116,9 +126,13 @@ def run(
     output_dir: Path,
     *,
     mrs_compiler: MrsCompiler | None = None,
+    repo_dirs: Mapping[str, Path] | None = None,
 ) -> None:
+    partitions_path: Path | None = None
+    if repo_dirs is not None and "botocore" in repo_dirs:
+        partitions_path = repo_dirs["botocore"] / BOTOCORE_PARTITIONS_RELPATH
     # 两个来源均抓取、校验成功后再写入，失败时保留已有输出。
-    anthropic_ips = anthropic_networks(http)
+    anthropic_ips = anthropic_networks(http, partitions_path=partitions_path)
     openai_ips = openai_networks(http)
     write_standard_ip_bundle(
         output_dir,

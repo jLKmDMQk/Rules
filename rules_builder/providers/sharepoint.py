@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import ipaddress
 from pathlib import Path
 
@@ -27,8 +28,9 @@ def run(
     output_dir: Path,
     *,
     mrs_compiler: MrsCompiler | None = None,
+    repo_dirs: Mapping[str, Path] | None = None,
 ) -> None:
-    del mrs_compiler
+    del mrs_compiler, repo_dirs
     worldwide = http.fetch_json(WORLDWIDE_ENDPOINTS_URL)
     china = http.fetch_json(CHINA_ENDPOINTS_URL)
 

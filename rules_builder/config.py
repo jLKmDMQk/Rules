@@ -37,6 +37,11 @@ BASE_SOURCE_PREFIXES = (
     "generated:",
     "provider:",
 )
+BASE_IP_LIST_SOURCE_PREFIXES = (
+    "http://",
+    "https://",
+    "local:",
+)
 VALID_DNS_SOURCE_PREFIXES = ("local:", "generated:")
 VALID_ASSET_FORMATS = frozenset({"surge", "clash", "list", "routeros", "smartdns"})
 VALID_GROUP_RE = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
@@ -48,6 +53,8 @@ class RepoDependency:
     name: str
     url: str
     path: str
+    branch: str | None = None
+    sparse_paths: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -69,10 +76,15 @@ class SiteConfig:
 class IpListConfig:
     name: str
     group: str
-    url: str
+    source: str
     format: str
     address_list: str
     outputs: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def url(self) -> str:
+        """Backward-compatible alias for `source`."""
+        return self.source
 
 
 @dataclass(frozen=True)
@@ -182,12 +194,36 @@ def load_config(config_dir: Path, *, known_providers: frozenset[str] = frozenset
         if not isinstance(entry, dict):
             raise ValueError(f"repos.{name} 必须为表")
         url = entry.get("url")
-        path = entry.get("path")
+        path = _validate_safe_relpath(entry.get("path"), f"repos.{name}.path")
+        branch_raw = entry.get("branch")
+        branch: str | None = None
+        if branch_raw is not None:
+            if (
+                not isinstance(branch_raw, str)
+                or not branch_raw.strip()
+                or branch_raw.strip().startswith("-")
+            ):
+                raise ValueError(f"repos.{name}.branch 无效：{branch_raw!r}")
+            branch = branch_raw.strip()
+        sparse_raw = _as_str_tuple(entry.get("sparse_paths"), f"repos.{name}.sparse_paths")
+        sparse_paths = tuple(
+            _validate_safe_relpath(item, f"repos.{name}.sparse_paths[{idx}]")
+            for idx, item in enumerate(sparse_raw)
+        )
         if not isinstance(url, str) or not url.startswith(("http://", "https://")):
             raise ValueError(f"repos.{name}.url 无效：{url}")
-        if not isinstance(path, str) or not path.strip():
-            raise ValueError(f"repos.{name}.path 无效：{path}")
-        dependencies[name] = RepoDependency(name=name, url=url, path=path)
+        dependencies[name] = RepoDependency(
+            name=name,
+            url=url,
+            path=path,
+            branch=branch,
+            sparse_paths=sparse_paths,
+        )
+
+    allowed_ip_source_prefixes = (
+        *BASE_IP_LIST_SOURCE_PREFIXES,
+        *(f"{repo_name}:" for repo_name in dependencies),
+    )
 
     ip_lists_data = _load_toml(config_dir / "ip_lists.toml")
     ip_raw = ip_lists_data.get("ip_lists", {})
@@ -199,11 +235,18 @@ def load_config(config_dir: Path, *, known_providers: frozenset[str] = frozenset
         if not isinstance(entry, dict):
             raise ValueError(f"ip_lists.{name} 必须为表")
         group = _validate_group(entry.get("group"), f"ip_lists.{name}")
-        url = entry.get("url")
+        has_source = "source" in entry
+        has_url = "url" in entry
+        if has_source and has_url:
+            raise ValueError(f"ip_lists.{name} 不能同时配置 source 与 url")
+        source = entry.get("source") if has_source else entry.get("url")
         fmt = entry.get("format")
         address_list = entry.get("address_list")
-        if not isinstance(url, str) or not url.startswith(("http://", "https://")):
-            raise ValueError(f"ip_lists.{name}.url 无效：{url}")
+        if not isinstance(source, str) or not source.strip():
+            raise ValueError(f"ip_lists.{name}.source 必须为非空字符串")
+        _validate_source_refs(
+            (source,), allowed_ip_source_prefixes, f"ip_lists.{name}.source"
+        )
         if fmt not in VALID_IP_LIST_FORMATS:
             raise ValueError(
                 f"ip_lists.{name}.format 无效：'{fmt}'，允许：{sorted(VALID_IP_LIST_FORMATS)}"
@@ -216,7 +259,7 @@ def load_config(config_dir: Path, *, known_providers: frozenset[str] = frozenset
         ip_lists[name] = IpListConfig(
             name=name,
             group=group,
-            url=url,
+            source=source,
             format=fmt,
             address_list=address_list,
             outputs=outputs,
@@ -454,3 +497,30 @@ def validate_cross_references(
 
     for site_name in config.sites:
         check_cycle(site_name)
+
+    def check_sparse_coverage(ref: str, ctx: str) -> None:
+        if ref.startswith(("http://", "https://", "local:", "generated:", "provider:")):
+            return
+        if ":" not in ref:
+            return
+        repo_name, rel_path = ref.split(":", 1)
+        dep = config.dependencies.get(repo_name)
+        if dep is None or not dep.sparse_paths:
+            return
+        normalized = rel_path.lstrip("/")
+        if not any(
+            normalized == sp.rstrip("/") or normalized.startswith(f"{sp.rstrip('/')}/")
+            for sp in dep.sparse_paths
+        ):
+            raise ValueError(
+                f"{ctx} 引用的文件 '{rel_path}' 未包含在 repos.{repo_name}.sparse_paths 中"
+            )
+
+    for ip_list in config.ip_lists.values():
+        check_sparse_coverage(ip_list.source, f"ip_lists.{ip_list.name}.source")
+
+    for site in config.sites.values():
+        for ref in site.rule_sets:
+            check_sparse_coverage(ref, f"sites.{site.name}.rule_sets")
+        for ref in site.domain_lists:
+            check_sparse_coverage(ref, f"sites.{site.name}.domain_lists")

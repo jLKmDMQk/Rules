@@ -1,8 +1,9 @@
 # Declarative IP list jobs (formerly Scripts/Others/{china-ip,cernet,cmcc-ip,unicom_cnc-ip}.sh).
+# `source` accepts `<repo_name>:<rel_path>`, `local:<rel_path>`, or `http(s)://<url>`.
 
 [ip_lists.china-ip]
 group = "hybrid"
-url = "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/cncidr.txt"
+source = "loyalsoldier:cncidr.txt"
 format = "surge_csv"
 address_list = "china-ip-list"
 
@@ -17,7 +18,7 @@ routeros = "routeros/china-ip-list.rsc"
 
 [ip_lists.cernet]
 group = "cernet"
-url = "https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/cernet.txt"
+source = "china_operator_ip:cernet.txt"
 format = "plain"
 address_list = "cernet-ip-list"
 
@@ -26,7 +27,7 @@ routeros = "routeros/cernet-ip-list.rsc"
 
 [ip_lists.cmcc-ip]
 group = "cmcc"
-url = "https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/cmcc.txt"
+source = "china_operator_ip:cmcc.txt"
 format = "plain"
 address_list = "cmcc-ip-list"
 
@@ -35,7 +36,7 @@ routeros = "routeros/cmcc-ip-list.rsc"
 
 [ip_lists.unicom_cnc-ip]
 group = "unicom"
-url = "https://raw.githubusercontent.com/gaoyifan/china-operator-ip/refs/heads/ip-lists/unicom.txt"
+source = "china_operator_ip:unicom.txt"
 format = "plain"
 address_list = "unicom_cnc-ip-list"
 

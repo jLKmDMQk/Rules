@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import ipaddress
 from pathlib import Path
 from typing import Any
@@ -93,7 +94,9 @@ def run(
     output_dir: Path,
     *,
     mrs_compiler: MrsCompiler | None = None,
+    repo_dirs: Mapping[str, Path] | None = None,
 ) -> None:
+    del repo_dirs
     google_ips = google_service_networks(http)
     write_standard_ip_bundle(
         output_dir,
