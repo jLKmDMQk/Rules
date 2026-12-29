@@ -223,6 +223,54 @@ class TestHttpClient(unittest.TestCase):
         self.assertIs(sem_direct, sem_redirect)
         self.assertIsNot(sem_direct, sem_other)
 
+    def test_host_max_concurrency_caps_ripestat(self) -> None:
+        client = HttpClient(max_per_host=4)
+        ripe_sem = client._get_host_semaphore(
+            "https://stat.ripe.net/data/ris-prefixes/data.json?resource=AS62014"
+        )
+        other_sem = client._get_host_semaphore("https://ip.guide/AS62014")
+        # Acquire non-blocking to verify exact semaphore capacity.
+        self.assertTrue(ripe_sem.acquire(blocking=False))
+        self.assertTrue(ripe_sem.acquire(blocking=False))
+        self.assertFalse(ripe_sem.acquire(blocking=False))
+        ripe_sem.release()
+        ripe_sem.release()
+
+        for _ in range(4):
+            self.assertTrue(other_sem.acquire(blocking=False))
+        self.assertFalse(other_sem.acquire(blocking=False))
+        for _ in range(4):
+            other_sem.release()
+
+        # Global max_per_host lower than host cap must still apply.
+        tight_client = HttpClient(max_per_host=1)
+        tight_ripe = tight_client._get_host_semaphore(
+            "https://stat.ripe.net/data/ris-prefixes/data.json?resource=AS62014"
+        )
+        self.assertTrue(tight_ripe.acquire(blocking=False))
+        self.assertFalse(tight_ripe.acquire(blocking=False))
+        tight_ripe.release()
+
+    def test_fetch_text_honors_per_request_retries_and_timeout(self) -> None:
+        client = HttpClient(retries=5, timeout=30)
+        url = "https://example.invalid/slow.json"
+        seen_timeouts: list[int] = []
+
+        def fake_urlopen(_req: Request, timeout: int = 30) -> _FakeResponse:
+            seen_timeouts.append(timeout)
+            raise _http_error(url, 502, "Bad Gateway")
+
+        with (
+            mock.patch("rules_builder.core.http.urlopen", side_effect=fake_urlopen),
+            mock.patch("rules_builder.core.http.sleep") as mock_sleep,
+        ):
+            with self.assertRaises(HTTPError) as ctx:
+                client.fetch_text(url, max_retries=2, timeout=12)
+
+        self.assertEqual(ctx.exception.code, 502)
+        self.assertEqual(seen_timeouts, [12, 12])
+        self.assertEqual(mock_sleep.call_count, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

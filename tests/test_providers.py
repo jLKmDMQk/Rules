@@ -458,26 +458,24 @@ class TestProviders(unittest.TestCase):
 
         class FakeMetaHttp:
             def fetch_json(self, url: str, **_kwargs: object) -> object:
-                if "resource=AS32934" in url:
+                if "ris-prefixes" in url and "resource=AS32934" in url:
                     return {
                         "status": "ok",
                         "data": {
-                            "prefixes": [
-                                {"prefix": "57.144.0.0/14"},
-                                {"prefix": "157.240.0.0/17"},
-                                {"prefix": "2a03:2880::/32"},
-                            ]
+                            "prefixes": {
+                                "v4": {"originating": ["57.144.0.0/14", "157.240.0.0/17"]},
+                                "v6": {"originating": ["2a03:2880::/32"]},
+                            }
                         },
                     }
-                if "resource=AS63293" in url:
+                if "ris-prefixes" in url and "resource=AS63293" in url:
                     return {
                         "status": "ok",
                         "data": {
-                            "prefixes": [
-                                {"prefix": "157.240.1.0/24"},
-                                {"prefix": "129.134.130.0/24"},
-                                {"prefix": "2a03:2887:ff00::/48"},
-                            ]
+                            "prefixes": {
+                                "v4": {"originating": ["157.240.1.0/24", "129.134.130.0/24"]},
+                                "v6": {"originating": ["2a03:2887:ff00::/48"]},
+                            }
                         },
                     }
                 raise AssertionError(f"unexpected url: {url}")
@@ -502,6 +500,49 @@ class TestProviders(unittest.TestCase):
             meta_ip.parse_meta_network("10.0.0.0/8", 32934)
         with self.assertRaises(ValueError):
             meta_ip.parse_meta_network("57.0.0.0/8", 32934)
+
+    def test_telegram_ip_falls_back_when_ripestat_unavailable(self) -> None:
+        from rules_builder.providers import telegram_ip
+
+        ip_guide_payloads = {
+            62014: (["91.108.56.0/23"], ["2001:b28:f23f::/48"]),
+            59930: (["149.154.172.0/22"], ["2001:b28:f23d::/48"]),
+            44907: (["91.108.20.0/22"], ["2001:b28:f23c::/48"]),
+            211157: (["91.105.192.0/23"], ["2a0a:f280::/32"]),
+            62041: (["91.108.56.0/22"], ["2001:67c:4e8::/48"]),
+        }
+
+        class FakeTelegramHttp:
+            def fetch_text(self, url: str, **_kwargs: object) -> str:
+                assert url == telegram_ip.TELEGRAM_CIDR_URL
+                return (
+                    "91.108.56.0/22\n"
+                    "149.154.172.0/22\n"
+                    "91.108.20.0/22\n"
+                    "91.105.192.0/23\n"
+                    "2001:b28:f23f::/48\n"
+                    "2001:b28:f23d::/48\n"
+                    "2001:b28:f23c::/48\n"
+                    "2a0a:f280::/32\n"
+                    "2001:67c:4e8::/48\n"
+                )
+
+            def fetch_json(self, url: str, **_kwargs: object) -> object:
+                if "stat.ripe.net" in url:
+                    raise TimeoutError("RIPEstat outage")
+                for asn, (v4, v6) in ip_guide_payloads.items():
+                    if url == f"https://ip.guide/AS{asn}":
+                        return {"asn": asn, "routes": {"v4": v4, "v6": v6}}
+                raise AssertionError(f"unexpected url: {url}")
+
+        (all_v4, all_v6), regional_v4, regional_v6 = telegram_ip.collect_telegram_networks(
+            FakeTelegramHttp()  # type: ignore[arg-type]
+        )
+        self.assertEqual(regional_v4["sg"], [ipaddress.IPv4Network("91.108.56.0/23")])
+        self.assertEqual(regional_v4["nl"], [ipaddress.IPv4Network("91.108.58.0/23")])
+        self.assertEqual(regional_v6["fi"], [ipaddress.IPv6Network("2a0a:f280::/32")])
+        self.assertIn(ipaddress.IPv4Network("91.108.56.0/22"), all_v4)
+        self.assertIn(ipaddress.IPv6Network("2a0a:f280::/32"), all_v6)
 
     def test_pipeline_static_assets_build(self) -> None:
         from rules_builder.config import StaticAssetConfig, StaticAssetFile
