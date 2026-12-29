@@ -1,4 +1,4 @@
-"""Meta (Facebook) official BGP IP provider via RIPEstat."""
+"""Meta (Facebook) official BGP IP provider via RIPEstat with multi-source fallback."""
 
 from __future__ import annotations
 
@@ -7,15 +7,11 @@ from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from rules_builder.core.bgp import fetch_asn_prefixes as fetch_bgp_asn_prefixes
 from rules_builder.core.http import HttpClient
 from rules_builder.core.ip import IPNetwork, collapse_networks
 from rules_builder.core.mihomo import MrsCompiler
 from rules_builder.emitters.ip import write_standard_ip_bundle
-
-RIPESTAT_ANNOUNCED_PREFIXES_URL = (
-    "https://stat.ripe.net/data/announced-prefixes/data.json"
-    "?resource=AS{asn}&sourceapp=jLKmDMQk-Rules"
-)
 
 # Meta (Facebook) 官方生产网络与全球边缘 CDN (FNA) ASN
 META_ASNS: tuple[int, ...] = (
@@ -38,31 +34,12 @@ def parse_meta_network(cidr: str, asn: int) -> IPNetwork:
 def fetch_asn_prefixes(
     http: HttpClient, asn: int
 ) -> tuple[list[ipaddress.IPv4Network], list[ipaddress.IPv6Network]]:
-    data = http.fetch_json(RIPESTAT_ANNOUNCED_PREFIXES_URL.format(asn=asn))
-    if not isinstance(data, dict) or data.get("status") != "ok":
-        raise ValueError(f"RIPEstat 查询 AS{asn} 返回异常：{data}")
-    raw_prefixes = data.get("data", {}).get("prefixes")
-    if not isinstance(raw_prefixes, list) or not raw_prefixes:
-        raise ValueError(f"RIPEstat 查询 AS{asn} 未返回宣告前缀")
-
-    v4_networks: list[ipaddress.IPv4Network] = []
-    v6_networks: list[ipaddress.IPv6Network] = []
-    for item in raw_prefixes:
-        prefix = item.get("prefix") if isinstance(item, dict) else None
-        if not prefix:
-            continue
-        network = parse_meta_network(prefix, asn)
-        if isinstance(network, ipaddress.IPv4Network):
-            v4_networks.append(network)
-        else:
-            v6_networks.append(network)
-
-    if not v4_networks or not v6_networks:
-        raise ValueError(
-            f"Meta AS{asn} 缺少完整的 IPv4/IPv6 宣告："
-            f"IPv4={len(v4_networks)}，IPv6={len(v6_networks)}"
-        )
-    return v4_networks, v6_networks
+    return fetch_bgp_asn_prefixes(
+        http,
+        asn,
+        label=f"Meta AS{asn}",
+        parse_prefix=lambda cidr: parse_meta_network(cidr, asn),
+    )
 
 
 def meta_networks(

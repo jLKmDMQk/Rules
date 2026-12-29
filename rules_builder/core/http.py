@@ -21,6 +21,10 @@ DEFAULT_TIMEOUT = 30
 DEFAULT_RETRIES = 5
 DEFAULT_MAX_RETRY_DELAY = 30.0
 DEFAULT_MAX_PER_HOST = 4
+# RIPEstat 官方限制单 IP 最多 8 并发；CI runner 可能共享出口 NAT，保守限制单主机并发为 2。
+DEFAULT_HOST_MAX_CONCURRENCY: dict[str, int] = {
+    "stat.ripe.net": 2,
+}
 RETRYABLE_HTTP_CODES = frozenset({429, 500, 502, 503, 504})
 GITHUB_API_VERSION = "2022-11-28"
 GITHUB_RAW_FALLBACK_RETRIES = 3
@@ -88,11 +92,20 @@ class HttpClient:
         timeout: int = DEFAULT_TIMEOUT,
         retries: int = DEFAULT_RETRIES,
         max_per_host: int = DEFAULT_MAX_PER_HOST,
+        host_max_concurrency: Mapping[str, int] | None = None,
         user_agent: str = DEFAULT_USER_AGENT,
     ) -> None:
         self.timeout = timeout
         self.retries = max(1, retries)
         self.max_per_host = max(1, max_per_host)
+        raw_host_caps = (
+            DEFAULT_HOST_MAX_CONCURRENCY
+            if host_max_concurrency is None
+            else host_max_concurrency
+        )
+        self._host_max_concurrency = {
+            host.lower(): max(1, cap) for host, cap in raw_host_caps.items()
+        }
         self.user_agent = user_agent
         self._cache: dict[str, str] = {}
         self._guard = threading.Lock()
@@ -114,7 +127,8 @@ class HttpClient:
         with self._guard:
             sem = self._host_semaphores.get(host)
             if sem is None:
-                sem = threading.BoundedSemaphore(self.max_per_host)
+                host_cap = self._host_max_concurrency.get(host, self.max_per_host)
+                sem = threading.BoundedSemaphore(max(1, min(self.max_per_host, host_cap)))
                 self._host_semaphores[host] = sem
             return sem
 
@@ -151,6 +165,7 @@ class HttpClient:
         headers: Mapping[str, str] | None = None,
         retry_http_codes: frozenset[int] = RETRYABLE_HTTP_CODES,
         max_retries: int | None = None,
+        timeout: int | None = None,
         allow_github_api_fallback: bool = True,
     ) -> str:
         req_headers = {"User-Agent": self.user_agent}
@@ -159,12 +174,13 @@ class HttpClient:
         request = Request(url, headers=req_headers)
         host_sem = self._get_host_semaphore(url)
         attempts = max(1, self.retries if max_retries is None else max_retries)
+        request_timeout = self.timeout if timeout is None else max(1, timeout)
         last_retryable_error: BaseException | None = None
 
         for attempt in range(attempts):
             try:
                 with host_sem:
-                    with urlopen(request, timeout=self.timeout) as response:
+                    with urlopen(request, timeout=request_timeout) as response:
                         return response.read().decode("utf-8", errors="replace")
             except HTTPError as error:
                 if error.code not in retry_http_codes:
@@ -215,6 +231,7 @@ class HttpClient:
                         headers=fallback_headers,
                         retry_http_codes=retry_http_codes,
                         max_retries=min(GITHUB_RAW_FALLBACK_RETRIES, self.retries),
+                        timeout=timeout,
                         allow_github_api_fallback=False,
                     )
                 except Exception as fallback_error:
@@ -235,11 +252,17 @@ class HttpClient:
         headers: Mapping[str, str] | None = None,
         use_cache: bool = True,
         retry_http_codes: frozenset[int] = RETRYABLE_HTTP_CODES,
+        max_retries: int | None = None,
+        timeout: int | None = None,
     ) -> str:
         """Fetch UTF-8 text from a URL, deduplicating concurrent requests when cached."""
         if not use_cache or headers:
             return self._fetch_once_with_retry(
-                url, headers=headers, retry_http_codes=retry_http_codes
+                url,
+                headers=headers,
+                retry_http_codes=retry_http_codes,
+                max_retries=max_retries,
+                timeout=timeout,
             )
 
         with self._guard:
@@ -254,7 +277,12 @@ class HttpClient:
                 if cached is not None:
                     return cached
 
-            text = self._fetch_once_with_retry(url, retry_http_codes=retry_http_codes)
+            text = self._fetch_once_with_retry(
+                url,
+                retry_http_codes=retry_http_codes,
+                max_retries=max_retries,
+                timeout=timeout,
+            )
             with self._guard:
                 self._cache[url] = text
             return text
@@ -266,6 +294,8 @@ class HttpClient:
         headers: Mapping[str, str] | None = None,
         use_cache: bool = True,
         retry_http_codes: frozenset[int] = RETRYABLE_HTTP_CODES,
+        max_retries: int | None = None,
+        timeout: int | None = None,
     ) -> Any:
         """Fetch and parse JSON from a URL."""
         return json.loads(
@@ -274,6 +304,8 @@ class HttpClient:
                 headers=headers,
                 use_cache=use_cache,
                 retry_http_codes=retry_http_codes,
+                max_retries=max_retries,
+                timeout=timeout,
             )
         )
 

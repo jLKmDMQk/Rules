@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TypeVar
 
+from rules_builder.core.bgp import fetch_asn_prefixes as fetch_bgp_asn_prefixes
 from rules_builder.core.http import HttpClient
 from rules_builder.core.ip import IPNetwork, collapse_networks, subtract_networks
 from rules_builder.core.mihomo import MrsCompiler
@@ -15,12 +16,6 @@ from rules_builder.emitters.ip import write_standard_ip_bundle
 
 # Telegram 官方公布的 CIDR 列表
 TELEGRAM_CIDR_URL = "https://core.telegram.org/resources/cidr.txt"
-
-# RIPEstat BGP 实时宣告前缀接口，用于按官方 ASN 精确区分各 DC 所在区域
-RIPESTAT_ANNOUNCED_PREFIXES_URL = (
-    "https://stat.ripe.net/data/announced-prefixes/data.json"
-    "?resource=AS{asn}&sourceapp=jLKmDMQk-Rules"
-)
 
 # Telegram 5 个官方 ASN 与实际物理区域/DC 映射（经 PeeringDB、BGP 路由与实测节点验证）：
 # 当不同 ASN 宣告相同前缀长度时，按下方顺序优先归属更细分的区域 ASN（最后回退至欧洲主网 AS62041）。
@@ -74,31 +69,13 @@ def fetch_official_cidrs(
 def fetch_asn_prefixes(
     http: HttpClient, asn: int, region_label: str
 ) -> tuple[list[ipaddress.IPv4Network], list[ipaddress.IPv6Network]]:
-    data = http.fetch_json(RIPESTAT_ANNOUNCED_PREFIXES_URL.format(asn=asn))
-    if not isinstance(data, dict) or data.get("status") != "ok":
-        raise ValueError(f"RIPEstat 查询 AS{asn} 返回异常：{data}")
-    raw_prefixes = data.get("data", {}).get("prefixes")
-    if not isinstance(raw_prefixes, list) or not raw_prefixes:
-        raise ValueError(f"RIPEstat 查询 AS{asn} 未返回宣告前缀")
-
-    v4_networks: list[ipaddress.IPv4Network] = []
-    v6_networks: list[ipaddress.IPv6Network] = []
-    for item in raw_prefixes:
-        prefix = item.get("prefix") if isinstance(item, dict) else None
-        if not prefix:
-            continue
-        network = parse_network(prefix, f"AS{asn} ({region_label})")
-        if isinstance(network, ipaddress.IPv4Network):
-            v4_networks.append(network)
-        else:
-            v6_networks.append(network)
-
-    if not v4_networks or not v6_networks:
-        raise ValueError(
-            f"AS{asn} ({region_label}) 缺少完整的 IPv4/IPv6 宣告："
-            f"IPv4={len(v4_networks)}，IPv6={len(v6_networks)}"
-        )
-    return v4_networks, v6_networks
+    label = f"AS{asn} ({region_label})"
+    return fetch_bgp_asn_prefixes(
+        http,
+        asn,
+        label=label,
+        parse_prefix=lambda cidr: parse_network(cidr, label),
+    )
 
 
 def partition_by_lpm(
